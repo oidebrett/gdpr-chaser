@@ -438,6 +438,19 @@ class Dashboard(Base):
         self.run_cli('drop', ref)
         self.assertEqual(sum(s['total'] for s in self.data()['stages']), 0)
 
+    def test_questions_are_numbered_once(self):
+        typed = ['1. 1. What was taken?', '2) When?', '- Who was told?', '(4) Any misuse?', '3.5 million users were hit. Was I?', '23 December: when was it found?', '5.']
+        ref = self.start('Ireland', 'spotify', 'breach', *[w for q in typed for w in ('--question', q)])
+        body = storage.load()['requests'][ref]['letters'][0]['body']
+        self.assertIn('know:\n1. What was taken?\n2. When?\n3. Who was told?\n4. Any misuse?\n5. 3.5 million users were hit. Was I?\n6. 23 December: when was it found?\n\n', body)
+        # a draft saved before this was fixed comes out right after a reset
+        state = storage.load()
+        state['requests'][ref]['questions'] = ['1. What was taken?']
+        storage.save(state)
+        said = self.run_cli('reset', '--yes')
+        self.addCleanup(shutil.rmtree, Path(re.search(r'Backup: (.+)', said).group(1)).parent)
+        self.assertIn('know:\n1. What was taken?\n\n', next(iter(storage.load()['requests'].values()))['letters'][0]['body'])
+
     def test_reset_drafts_again_and_never_loses_a_deadline(self):
         ref = self.start('Ireland', 'spotify', 'breach', '--notice-date', '2027-01-02', '--told', 'affected', '--question', 'Was my key taken?')
         self.run_cli('drop', re.search(r'gdpr-[0-9a-f]{8}', self.run_cli('ask', 'google', '--kind', 'access')).group())

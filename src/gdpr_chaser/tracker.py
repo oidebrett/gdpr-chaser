@@ -5,6 +5,7 @@ when the company has missed a deadline or refused, and every letter waits for th
 from __future__ import annotations
 
 import datetime as dt
+import re
 import secrets
 from typing import Any
 
@@ -54,6 +55,7 @@ def queue(request: dict, label: str, title: str, body: str, day: dt.date, **more
     return letter
 
 
+LISTED = re.compile(r'^(?:(?:\(?\d{1,2}[.)]|[-*•–])(?:\s+|$))+')  # "1. ", "2) ", "- ": the letter numbers the questions itself
 FACTS = ('notice_date', 'notice', 'notified', 'identifier', 'told', 'questions', 'notice_lost')  # what a person said about a request
 
 
@@ -85,7 +87,7 @@ def ask(state: dict, name: str, kind: str, day: dt.date, *, notice_date: str = '
         'ref': ref, 'company': key, 'company_name': company['name'], 'to': to, 'via': 'email' if '@' in to and '/' not in to else 'form', 'web': company.get('web', ''),
         'kind': kind, 'law': person.law(profile), 'state': 'draft', 'created': day.isoformat(), 'sent': None, 'due': None, 'quiet_until': None,
         'refusals': 0, 'missing': [], 'events': [], 'letters': [], 'repeat': bool(recent), 'notified': notified, 'notice_lost': notice_lost,
-        'told': [k for k in templates.BREACH if k in told], 'questions': [q for q in (person.clean(q)[:500] for q in questions) if q],
+        'told': [k for k in templates.BREACH if k in told], 'questions': [q for q in (LISTED.sub('', person.clean(q))[:500] for q in questions) if q],
         'notice_date': notice_date, 'notice': person.clean(notice)[:600], 'identifier': person.clean(identifier),
     }
     if kind == 'breach' and notified and notice_date:
