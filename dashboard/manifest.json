@@ -1,0 +1,7 @@
+{
+  "name": "gdpr-chaser",
+  "label": "GDPR Chaser",
+  "description": "Read-only: where each GDPR request stands, its deadline, and the human work the answers take.",
+  "version": "1.0.0",
+  "api": "plugin_api.py"
+}

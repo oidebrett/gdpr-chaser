@@ -79,6 +79,12 @@ An ID check is sometimes reasonable, and then the deadline can pause. If you giv
 
 `scoreboard` shows how late each company was, without your details in it. If you publish it, stick to the facts in your records.
 
+## The dashboard
+
+`python3 gdpr_chaser.py dashboard` writes a local page with every request, its deadline and what it needs. Once it exists, every command keeps it up to date.
+
+The large figure is the human work your requests took companies in the last 12 months, as a share of a full-time job of 1,720 hours. It is an estimate of work, not a count of people hired. The hours per step are cautious assumptions, listed at the top of [dashboard.py](src/gdpr_chaser/dashboard.py). [Where they come from](docs/sources.md#the-jobs-estimate).
+
 ## Sending and reading mail
 
 The send page needs no setup. To let the tool send from your mailbox, run `send` and give an **app password** from your provider. It is asked for each time and never stored. `inbox` looks for replies that quote your reference. It opens the mailbox read-only.
@@ -100,25 +106,27 @@ If the agent cannot save drafts, it gives you a local page that opens each lette
 
 ### Hermes Agent
 
-1. Get the project and install the skill for [Hermes](https://github.com/NousResearch/hermes-agent):
+1. Get the project and link it into [Hermes](https://github.com/NousResearch/hermes-agent) as a plugin. That adds both the skill and the **GDPR Chaser** page:
 
    ```
    git clone https://github.com/oidebrett/gdpr-chaser.git
    cd gdpr-chaser
-   mkdir -p ~/.hermes/skills
-   cp -R skills/gdpr-chaser ~/.hermes/skills/
+   mkdir -p ~/.hermes/plugins
+   ln -s "$PWD" ~/.hermes/plugins/gdpr-chaser
+   hermes plugins enable gdpr-chaser
    hermes config set skills.config.gdpr_chaser.path "$PWD"
+   hermes gateway restart
    ```
+
+   In the desktop app, open **Capabilities → Plugins**, choose **Rescan** and switch **GDPR Chaser** on. The page is in the sidebar.
 
 2. Connect your email to Hermes, if you have not done so.
 3. Start a new chat and say: "Use the gdpr-chaser skill to check my email for data breach notices." The first time, it asks for your name, your country and the email addresses companies know you by.
 4. To make it automatic, schedule a check. This one runs every Monday at 9:
 
    ```
-   hermes cron create "0 9 * * 1" "Run the weekly check in the gdpr-chaser skill and tell me what needs my approval. Send nothing." --skill gdpr-chaser
+   hermes cron create "0 9 * * 1" "Run the weekly check in the gdpr-chaser skill and tell me what needs my approval. Send nothing." --skill gdpr-chaser:gdpr-chaser
    ```
-
-After you update the project, copy the skill again.
 
 ### Claude Code
 
@@ -129,6 +137,20 @@ mkdir -p ~/.claude/skills
 cp -R skills/gdpr-chaser ~/.claude/skills/
 ```
 
+To see the dashboard, ask for it: the skill gives you a link to a local page.
+
+### Claude Desktop and OpenClaw
+
+Both can draw the dashboard inside the chat, through the MCP server.
+
+- **Claude Desktop:** add the server below to its MCP settings, restart it, and ask "Show my GDPR dashboard".
+- **OpenClaw:** its MCP Apps are off by default. Turn them on, then restart the gateway:
+
+  ```
+  openclaw mcp add gdpr-chaser --command python3 --arg /path/to/gdpr_chaser.py --arg mcp
+  openclaw config set mcp.apps.enabled true --strict-json
+  ```
+
 ### Other agents
 
 - **It can run commands:** tell it to read [AGENTS.md](AGENTS.md), and schedule the prompt above with whatever scheduler it has.
@@ -137,6 +159,8 @@ cp -R skills/gdpr-chaser ~/.claude/skills/
   ```json
   {"mcpServers": {"gdpr-chaser": {"command": "python3", "args": ["/path/to/gdpr_chaser.py", "mcp"]}}}
   ```
+
+- **It can only read files or JSON:** `python3 gdpr_chaser.py dashboard --json`.
 
 ### What happens on its own, and what waits for you
 

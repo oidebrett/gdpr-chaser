@@ -22,6 +22,17 @@ The waits of 7 days after a reminder and 14 days after a last letter are this to
 
 **Watch:** the EU's Digital Omnibus proposal would change parts of the GDPR, including breach notices and access requests. As of December 2026 [none of it is law](https://grc.radiatus.com/blog/gdpr-digital-omnibus-changes).
 
+## The jobs estimate
+
+| Figure | Value | Basis |
+|---|---|---|
+| Hours in a full-time job | 1,720 a year | The European Commission's [fixed annual productive hours](https://www.ffg.at/en/content/personnel-costs-horizon-2020) for Horizon 2020 staff costs |
+| Survey comparison | 66 hours per access request | [Guardum survey of 100 UK data protection officers, 2020](https://www.globalsecuritymag.fr/UK-businesses-expend-L1-59-Million,20200518,98707.html). It is old, self-reported, and paid for by a company that sells software for this work, so the main figure does not use it |
+| Full answer | 8 hours for breach and access, 4 for erase and port, 2 for object | This project's assumption |
+| Other steps | 1 hour to receive a request, 1 per human reply, 2 for a search that finds nothing, 3 for missing parts, 8 for a complaint | This project's assumption |
+
+A receipt counts for nothing because it is often automatic. The tool cannot see whether a person or software did the work.
+
 ## Contacts
 
 - **National authorities:** the [EDPB member list](https://www.edpb.europa.eu/about-edpb/about-edpb/members_en). The complaint links come from the authorities' own pages or from the Datenanfragen data, and most were not opened one by one.

@@ -1,0 +1,123 @@
+"""The dashboard's data: where each request stands, and an estimate of the human work the answers take.
+
+Every surface (the local page, the Hermes page, the view inside Claude or OpenClaw) draws this one snapshot, so they
+always agree. It leaves out the person's name, their email addresses and the letters.
+
+The jobs figure is an estimate, not a count of people hired. Published figures for the time one request takes are few
+and high, so the hours below are this project's own cautious assumptions. Change them here and every surface follows.
+Drafts, dropped drafts, bounced letters and automatic receipts count for nothing.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import math
+from typing import Any
+
+from . import clock, templates, tracker
+
+SCHEMA = 1
+HOURS_PER_JOB = 1720    # one full-time year, the European Commission's fixed figure for Horizon 2020 staff costs
+SURVEY_HOURS = 66       # per access request: Guardum survey of 100 UK data protection officers, 2020
+RECEIVED = 1.0          # log it, check who is asking, find the team
+REPLY = 1.0             # a person writes back about ID, details, a form, a fee, more time or a refusal
+SEARCHED = 2.0          # "we hold nothing": someone had to look
+MORE = 3.0              # a second answer, after the first left parts out
+COMPLAINT = 8.0         # the company has to explain itself to the authority
+ANSWER = {'breach': 8.0, 'access': 8.0, 'erase': 4.0, 'port': 4.0, 'object': 2.0}
+HUMAN = ('extension', 'wants_id', 'wants_details', 'use_form', 'fee', 'refused')
+
+LABELS = {'received': 'Requests received and routed', 'reply': 'Replies written by a person', 'search': 'Searches that found nothing',
+          'answer': 'Answers put together', 'more': 'Missing parts supplied', 'complaint': 'Complaints to answer'}
+NOTE = ('An estimate of work, not a count of people hired. The hours per step are cautious assumptions made by this project. '
+        'Drafts, bounced letters and automatic receipts count for nothing.')
+KIND_OF = {text: kind for kind, text in tracker.SAID.items()}
+
+
+def work(request: dict) -> list[tuple[str, str, float]]:
+    """Each piece of work this request gave the company: the date, what it was, and the hours assumed for it."""
+    if not request.get('sent') or request.get('bounced'):
+        return []
+    rows, answers = [(request['sent'], 'received', RECEIVED)], 0
+    for event in request['events']:
+        kind = KIND_OF.get(event['text'])
+        if event['date'] < request['sent']:
+            continue
+        if kind in HUMAN:
+            rows.append((event['date'], 'reply', REPLY))
+        elif kind == 'no_data':
+            rows.append((event['date'], 'search', SEARCHED))
+        elif kind == 'answered':
+            rows.append((event['date'], 'more', MORE) if answers else (event['date'], 'answer', ANSWER[request['kind']]))
+            answers += 1
+    if request.get('filed'):
+        rows.append((request['filed'], 'complaint', COMPLAINT))
+    return rows
+
+
+def owed(request: dict) -> float:
+    """Work the law still requires: an open request that nobody has answered yet."""
+    if request['state'] not in ('open', 'filed') or request.get('bounced') or any(w in ('answer', 'search') for _, w, _ in work(request)):
+        return 0.0
+    return ANSWER[request['kind']]
+
+
+def show(value: float) -> str:
+    """Small shares of a job stay visible, and large numbers stay short."""
+    if value <= 0:
+        return '0'
+    if value < 0.001:
+        return 'under 0.001'
+    return format(value, ',.0f' if value >= 10 else '.1f' if value >= 1 else '.2f' if value >= 0.1 else '.3f')
+
+
+def jobs(requests: list[dict], day: dt.date) -> dict[str, Any]:
+    """Hours in the last 12 months as a share of one full-time year: the jobs that much work keeps filled."""
+    since = clock.add_months(day, -12).isoformat()
+    rows = [row for r in requests for row in work(r) if row[0] > since]
+    hours, coming = sum(h for _, _, h in rows), sum(owed(r) for r in requests)
+    answered = sum(1 for r in requests if r['kind'] in ('breach', 'access') for date, what, _ in work(r) if what == 'answer' and date > since)
+    share = hours / HOURS_PER_JOB
+    lines = [{'label': label, 'count': len(own), 'hours': sum(own)} for what, label in LABELS.items() for own in [[h for _, w, h in rows if w == what]] if own]
+    return {
+        'value': round(share, 5), 'display': show(share), 'hours': hours, 'hours_coming': coming, 'hours_per_job': HOURS_PER_JOB,
+        'share_of_next': round(share % 1, 5), 'share_coming': round(min(1 - share % 1, coming / HOURS_PER_JOB), 5),
+        'people_for_one': math.ceil(HOURS_PER_JOB / hours) if 0 < share < 1 else None,
+        'lines': lines, 'note': NOTE,
+        'survey': {'answers': answered, 'hours': answered * SURVEY_HOURS, 'display': show(answered * SURVEY_HOURS / HOURS_PER_JOB), 'hours_each': SURVEY_HOURS,
+                   'source': 'Guardum survey of 100 UK data protection officers, 2020'},
+    }
+
+
+def row(request: dict, day: dt.date) -> dict[str, Any]:
+    code, words = tracker.step(request, day)
+    active = request['state'] in ('open', 'filed') and bool(request.get('due')) and not request.get('bounced')
+    left = (clock.parse(request['due']) - day).days if active else None
+    late = active and left < 0 and not any(w in ('answer', 'search') for _, w, _ in work(request))
+    status = 'closed' if code == 'closed' else 'late' if late else 'you' if code != 'wait' else 'waiting'
+    return {'ref': request['ref'], 'company': request['company_name'], 'kind': request['kind'], 'about': templates.TITLE[request['kind']],
+            'state': request['state'], 'status': status, 'needs_you': code not in ('wait', 'closed'), 'next': words,
+            'sent': request.get('sent'), 'due': request.get('due'), 'days_left': left, 'hours': sum(h for _, _, h in work(request))}
+
+
+def snapshot(state: dict, day: dt.date) -> dict[str, Any]:
+    requests = list(state['requests'].values())
+    order = {'late': 0, 'you': 1, 'waiting': 2, 'closed': 3}
+    rows = sorted((row(r, day) for r in requests), key=lambda r: (order[r['status']], r['due'] or '9999', r['company']))
+    events = [{'date': e['date'], 'company': r['company_name'], 'ref': r['ref'], 'text': e['text']} for r in requests for e in r['events']]
+    return {
+        'schema': SCHEMA, 'date': day.isoformat(), 'updated': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'),
+        'jobs': jobs(requests, day),
+        'counts': {'total': len(rows), 'needs_you': sum(r['needs_you'] for r in rows), 'waiting': sum(r['status'] == 'waiting' for r in rows),
+                   'late': sum(r['status'] == 'late' for r in rows), 'closed': sum(r['state'] == 'done' for r in rows),
+                   'complaints': sum(bool(r.get('filed')) for r in requests)},
+        'requests': rows, 'activity': sorted(events, key=lambda e: e['date'], reverse=True)[:20],
+    }
+
+
+def text(data: dict[str, Any]) -> str:
+    """The same in words, for a chat or a terminal."""
+    j, c = data['jobs'], data['counts']
+    out = ['Human jobs: ' + j['display'] + ' full-time (estimate: ' + format(j['hours'], 'g') + ' hours of work for companies in the last 12 months, '
+           + format(j['hours_coming'], 'g') + ' more still owed)',
+           str(c['total']) + ' requests: ' + str(c['needs_you']) + ' need you, ' + str(c['late']) + ' late, ' + str(c['waiting']) + ' waiting, ' + str(c['closed']) + ' closed']
+    return '\n'.join(out + ['  ' + r['ref'] + '  ' + r['company'] + ' (' + r['kind'] + '): ' + r['next'] for r in data['requests'] if r['status'] != 'closed'])

@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta name="referrer" content="no-referrer">
+<title>GDPR Chaser dashboard</title>
+<style>
+:root{color-scheme:light dark;
+--ground:light-dark(#fbfcfa,#121613);--ink:light-dark(#18211b,#e8eee9);--soft:light-dark(#5a665e,#9aa79e);--line:light-dark(#d9dfda,#2c342e);
+--green:light-dark(#1f6b3a,#6fc48c);--owed:light-dark(#a9cdb5,#31573f);--red:light-dark(#b3261e,#f2938c);--amber:light-dark(#8a5a00,#e3b04b)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:62rem;margin:0 auto;padding:1.5rem 1.25rem 2rem}
+header{display:flex;justify-content:space-between;align-items:center;gap:1rem;color:var(--soft);font-size:.85rem}
+h1{font-size:1rem;margin:0;color:var(--ink)}
+h2{font-size:1rem;margin:2.25rem 0 .5rem}
+p{margin:.4rem 0;max-width:62ch}
+.soft{color:var(--soft)}
+.jobs{margin-top:1.5rem}
+.big{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .9rem;color:var(--green)}
+.big b{font-size:clamp(4rem,16vw,8.5rem);line-height:1;letter-spacing:-.04em;font-weight:750;font-variant-numeric:tabular-nums}
+.big span{font-size:clamp(1.2rem,3vw,1.75rem);font-weight:650}
+.bar{display:flex;height:.75rem;border-radius:.375rem;overflow:hidden;background:var(--line);margin:1rem 0 .4rem}
+.bar i{display:block;background:var(--green)}.bar i+i{background:var(--owed)}
+.bar i.some{min-width:3px}
+.ends{display:flex;justify-content:space-between;gap:1rem;font-size:.85rem;color:var(--soft)}
+dl{display:flex;flex-wrap:wrap;gap:.75rem 2.5rem;margin:1.75rem 0 0;padding:1rem 0;border-block:1px solid var(--line)}
+dl div{display:flex;flex-direction:column-reverse}
+dt{font-size:.85rem;color:var(--soft)}dd{margin:0;font-size:1.5rem;font-weight:650;line-height:1.2;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th{text-align:left;font-weight:500;color:var(--soft);font-size:.85rem}
+th,td{padding:.5rem 1rem .5rem 0;border-bottom:1px solid var(--line);vertical-align:top}
+.num{text-align:right;padding-right:0;font-variant-numeric:tabular-nums;white-space:nowrap}
+td small{display:block;color:var(--soft)}
+.date{white-space:nowrap;font-variant-numeric:tabular-nums}
+.late{color:var(--red);font-weight:600}.you{color:var(--amber);font-weight:600}
+summary{cursor:pointer;color:var(--soft);font-size:.9rem;margin-top:.75rem}
+details table{max-width:34rem}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:.375rem;padding:.25rem .7rem;cursor:pointer}
+button:hover{border-color:var(--soft)}
+:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+</style>
+</head>
+<body>
+<main id="app"><p class="soft">Loading your requests…</p></main>
+<script type="application/json" id="data">null</script>
+<script>
+'use strict'
+const app = document.getElementById('app')
+// Text only ever goes in as text: company names and events are not markup.
+function el(tag, props, ...kids) {
+  const node = document.createElement(tag)
+  for (const [k, v] of Object.entries(props || {})) k === 'onclick' ? node.addEventListener('click', v) : v != null && node.setAttribute(k, v)
+  node.append(...kids.flat().filter(k => k != null && k !== false))
+  return node
+}
+const plural = (n, one, many) => n.toLocaleString() + ' ' + (n === 1 ? one : many || one + 's')
+const WHO = { late: 'Late', you: 'Needs you', waiting: 'Waiting', closed: 'Closed' }
+let refresh = null
+
+function deadline(r) {
+  if (r.days_left == null) return r.due || '–'
+  return r.due + (r.days_left < 0 ? ', ' + plural(-r.days_left, 'day') + ' over' : ', ' + plural(r.days_left, 'day') + ' left')
+}
+
+function jobs(j) {
+  const bit = (share) => el('i', { style: 'width:' + share * 100 + '%', class: share > 0 ? 'some' : '' })
+  return el('section', { class: 'jobs' },
+    el('div', { class: 'big' }, el('b', {}, j.display), el('span', {}, 'estimated full-time human ' + (j.display === '1.0' ? 'job' : 'jobs'))),
+    el('p', {}, j.hours
+      ? 'Answering you took companies about ' + plural(j.hours, 'hour') + ' of human work in the last 12 months.' + (j.hours_coming ? ' They still owe you about ' + plural(j.hours_coming, 'hour') + '.' : '')
+      : 'Companies have not had to do any work for you yet. This starts when you send your first request.'),
+    el('div', { class: 'bar', role: 'img', 'aria-label': (j.share_of_next * 100).toFixed(1) + '% of the way to the next whole job' }, bit(j.share_of_next), bit(j.share_coming)),
+    el('div', { class: 'ends' }, el('span', {}, 'Solid: done. Faint: still owed.'), el('span', {}, 'Next whole job: ' + j.hours_per_job.toLocaleString() + ' hours')),
+    j.people_for_one ? el('p', {}, plural(j.people_for_one, 'person', 'people') + ' with requests like yours would keep one full-time job filled.') : null,
+    el('details', {}, el('summary', {}, 'How this is estimated'),
+      el('p', {}, j.note),
+      j.lines.length ? el('table', {}, el('tbody', {}, j.lines.map(l => el('tr', {}, el('td', {}, l.label), el('td', { class: 'num' }, l.count), el('td', { class: 'num' }, l.hours + ' h'))))) : null,
+      el('p', {}, 'One job is ' + j.hours_per_job.toLocaleString() + ' hours a year. '
+        + (j.survey.answers ? 'At the ' + j.survey.hours_each + ' hours per request reported in a ' + j.survey.source + ', the answers alone would be ' + j.survey.display + ' jobs.'
+          : 'For comparison, a ' + j.survey.source + ', reported ' + j.survey.hours_each + ' hours per access request.'))))
+}
+
+function draw(d) {
+  const c = d.counts
+  const open = app.querySelector('details') && app.querySelector('details').open
+  const head = (...names) => el('thead', {}, el('tr', {}, names.map((n, i) => el('th', { class: n === 'Work' ? 'num' : null, scope: 'col' }, n))))
+  app.replaceChildren(
+    el('header', {}, el('h1', {}, 'GDPR Chaser'), el('span', {}, 'Updated ' + new Date(d.updated).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) + ' ', refresh ? el('button', { onclick: refresh }, 'Refresh') : null)),
+    jobs(d.jobs),
+    el('dl', {}, [['Need you', c.needs_you], ['Late', c.late], ['Waiting', c.waiting], ['Closed', c.closed], ['Complaints', c.complaints]].map(([k, v]) => el('div', {}, el('dt', {}, k), el('dd', {}, v)))),
+    el('h2', {}, 'Requests'),
+    d.requests.length ? el('div', { class: 'scroll' }, el('table', {}, head('Company', 'Status', 'Next step', 'Deadline', 'Work'), el('tbody', {}, d.requests.map(r => el('tr', {},
+      el('td', {}, r.company, el('small', {}, r.kind + ' · ' + r.ref)), el('td', { class: r.status }, WHO[r.status]), el('td', {}, r.next),
+      el('td', { class: 'date' }, deadline(r)), el('td', { class: 'num' }, r.hours ? r.hours + ' h' : '–'))))))
+      : el('p', { class: 'soft' }, 'No requests yet. Ask your assistant to check your email for data breach notices, or to write to a company you name.'),
+    d.activity.length ? el('h2', {}, 'Recent activity') : null,
+    d.activity.length ? el('div', { class: 'scroll' }, el('table', {}, el('tbody', {}, d.activity.map(a => el('tr', {}, el('td', { class: 'date soft' }, a.date), el('td', {}, a.company), el('td', {}, a.text)))))) : null)
+  if (open) app.querySelector('details').open = true
+}
+
+const own = JSON.parse(document.getElementById('data').textContent)
+if (own) {
+  // A local file: the tool rewrites it after every change, so read it again when the person comes back to the tab.
+  draw(own)
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) location.reload() })
+} else if (window.parent !== window) {
+  // Inside an assistant: the MCP Apps protocol, JSON-RPC over postMessage.
+  const waiting = new Map()
+  let next = 1
+  const post = m => window.parent.postMessage({ jsonrpc: '2.0', ...m }, '*')
+  const request = (method, params) => new Promise((ok, no) => { const id = next++; waiting.set(id, [ok, no]); post({ id, method, params }) })
+  const context = c => { if (c && (c.theme === 'light' || c.theme === 'dark')) document.documentElement.style.colorScheme = c.theme }
+  const result = r => {
+    if (r && r.structuredContent && r.structuredContent.jobs) draw(r.structuredContent)
+    else app.replaceChildren(el('p', {}, 'The dashboard could not be read. Ask your assistant to show it again.'))
+  }
+  window.addEventListener('message', e => {
+    const m = e.data
+    if (e.source !== window.parent || !m || m.jsonrpc !== '2.0') return
+    if (!m.method && waiting.has(m.id)) {
+      const [ok, no] = waiting.get(m.id)
+      waiting.delete(m.id)
+      m.error ? no(new Error(m.error.message)) : ok(m.result)
+    } else if (m.method === 'ui/notifications/tool-result') result(m.params)
+    else if (m.method === 'ui/notifications/host-context-changed') context(m.params)
+    else if (m.method && m.id != null) post(m.method === 'ping' || m.method === 'ui/resource-teardown' ? { id: m.id, result: {} } : { id: m.id, error: { code: -32601, message: 'Method not found' } })
+  })
+  const me = { name: 'gdpr-chaser', version: '1.0.0' }
+  request('ui/initialize', { protocolVersion: '2026-01-26', appInfo: me, clientInfo: me, appCapabilities: { availableDisplayModes: ['inline', 'fullscreen'] } }).then(host => {
+    context(host.hostContext)
+    if (host.hostCapabilities && host.hostCapabilities.serverTools) refresh = () => request('tools/call', { name: 'gdpr_dashboard', arguments: {} }).then(result, () => result(null))
+    post({ method: 'ui/notifications/initialized', params: {} })
+    new ResizeObserver(() => post({ method: 'ui/notifications/size-changed', params: { width: document.documentElement.scrollWidth, height: Math.ceil(app.getBoundingClientRect().height) } })).observe(app)
+  }).catch(() => result(null))
+}
+</script>
+</body>
+</html>

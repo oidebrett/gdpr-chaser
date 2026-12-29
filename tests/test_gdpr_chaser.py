@@ -12,7 +12,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'src'))
-from gdpr_chaser import authorities, cli, clock, companies, mail, mcp_server, replies, storage, templates, tracker  # noqa: E402
+from gdpr_chaser import authorities, cli, clock, companies, dashboard, mail, mcp_server, pages, replies, storage, templates, tracker  # noqa: E402
 from gdpr_chaser.errors import Oops  # noqa: E402
 
 
@@ -370,6 +370,63 @@ class Assistant(Base):
         self.assertEqual(storage.load()['requests'], {})
         self.run_cli('brokers', '--write')
         self.assertEqual(len(storage.load()['requests']), 10)
+
+
+class Dashboard(Base):
+    def data(self):
+        return dashboard.snapshot(storage.load(), clock.today())
+
+    def test_only_work_that_happened_counts(self):
+        ref = self.start()
+        self.assertEqual((self.data()['jobs']['hours'], self.data()['jobs']['hours_coming'], self.data()['jobs']['display']), (0, 0, '0'))  # a draft
+        self.run_cli('sent', ref)
+        self.assertEqual((self.data()['jobs']['hours'], self.data()['jobs']['hours_coming']), (1, 8))
+        self.run_cli('reply', ref, '--kind', 'acknowledged')  # often automatic
+        self.assertEqual(self.data()['jobs']['hours'], 1)
+        self.run_cli('reply', ref, '--kind', 'answered')
+        jobs = self.data()['jobs']
+        self.assertEqual((jobs['hours'], jobs['hours_coming'], jobs['people_for_one'], jobs['survey']['hours']), (9, 0, 192, 66))
+        self.on('2028-02-01')
+        self.assertEqual(self.data()['jobs']['hours'], 0)  # only the last 12 months keep a job filled
+
+    def test_a_bounced_letter_is_no_work(self):
+        ref = self.start()
+        self.run_cli('sent', ref)
+        self.run_cli('reply', ref, '--kind', 'bounced')
+        self.assertEqual((self.data()['jobs']['hours'], self.data()['jobs']['hours_coming']), (0, 0))
+
+    def test_status(self):
+        ref = self.start()
+        self.assertEqual(self.data()['requests'][0]['status'], 'you')
+        self.run_cli('sent', ref)
+        self.assertEqual((self.data()['requests'][0]['status'], self.data()['requests'][0]['days_left']), ('waiting', 31))
+        self.on('2027-02-10')
+        self.assertEqual((self.data()['requests'][0]['status'], self.data()['counts']['late'], self.data()['counts']['needs_you']), ('late', 1, 1))
+
+    def test_page_is_safe_private_and_current(self):
+        self.run_cli('add', '</script><b>Bad', '--email', 'x@example.org')
+        ref = self.start('Ireland', '</script><b>Bad')
+        self.run_cli('dashboard')
+        text = pages.dashboard_file().read_text(encoding='utf-8')
+        self.assertNotIn('</script><b>', text)
+        self.assertNotIn('Alex Example', text)
+        self.assertNotIn('alex@example.com', text)
+        self.assertNotIn('http', text.split('id="data"')[0])  # nothing is loaded from the network
+        self.run_cli('sent', ref)  # an existing page follows every change
+        shown = json.loads(re.search(r'id="data">(.*?)</script>', pages.dashboard_file().read_text(encoding='utf-8')).group(1))
+        self.assertEqual(shown['requests'][0]['sent'], '2027-01-04')
+
+    def test_view_for_assistants(self):
+        self.run_cli('sent', self.start())
+        ask = lambda method, **params: mcp_server.handle({'id': 1, 'method': method, 'params': params})
+        uri = next(t for t in ask('tools/list')['result']['tools'] if t['name'] == 'gdpr_dashboard')['_meta']['ui']['resourceUri']
+        view = ask('resources/read', uri=uri)['result']['contents'][0]
+        self.assertEqual(view['mimeType'], 'text/html;profile=mcp-app')
+        self.assertIn('id="data">null<', view['text'])
+        self.assertIn('error', ask('resources/read', uri='file:///etc/passwd'))
+        answer = ask('tools/call', name='gdpr_dashboard')['result']
+        self.assertEqual(answer['structuredContent']['counts']['total'], 1)
+        self.assertIn('Human jobs', answer['content'][0]['text'])
 
 
 if __name__ == '__main__':

@@ -1,0 +1,6 @@
+name: gdpr-chaser
+version: "1.0.0"
+description: "A GDPR page for Hermes Desktop: where each request stands, its deadline, and an estimate of the human work the answers take. Read-only. Includes the gdpr-chaser skill."
+author: The GDPR Chaser contributors
+license: MIT
+kind: standalone

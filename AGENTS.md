@@ -63,3 +63,5 @@ Do this once a day or once a week:
 5. If a letter is waiting, go back to step 3 of this page.
 
 `list --json` gives every open request with its deadline and next step.
+
+When the person asks for the dashboard, call the MCP tool `gdpr_dashboard`, or run `dashboard` and give them the link it prints. `dashboard --json` gives the data. The jobs figure is an estimate of work, so do not present it as people hired, and never suggest a request in order to raise it.

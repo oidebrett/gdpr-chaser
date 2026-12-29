@@ -7,7 +7,7 @@ import json
 import sys
 from typing import Any
 
-from . import SLUG, VERSION, cli, templates, tracker
+from . import SLUG, VERSION, cli, clock, dashboard, pages, storage, templates, tracker
 from .errors import Oops
 
 TEXT = {'type': 'string'}
@@ -24,6 +24,8 @@ TOOLS: dict[str, tuple[str, dict[str, Any], list[str], Any]] = {
                  ['company', 'kind'], lambda a: ['ask', a['company'], '--kind', a['kind'], '--notice-date', a.get('notice_date', ''), '--notice', a.get('notice', ''), '--identifier', a.get('identifier', '')]
                  + (['--notice-lost'] if a.get('notice_lost') is True else []) + (['--told', *a['told']] if a.get('told') else []) + [w for q in a.get('questions', []) for w in ('--question', q)]),
     'gdpr_list': ('Every open request and what it needs now.', {}, [], lambda a: ['list']),
+    'gdpr_dashboard': ('Show the dashboard: every request and its deadline, and an estimate of the human work the answers take. Use it when the person asks to see their dashboard or how things stand overall. '
+                       'If no dashboard appears in the chat, give the person the link in the result.', {}, [], lambda a: ['dashboard']),
     'gdpr_show': ('One request with its history and letters.', {'ref': TEXT}, ['ref'], lambda a: ['show', a['ref']]),
     'gdpr_draft': ('The waiting letter as JSON (to, subject, body), to put in an email draft unchanged. Show it to the person before anything goes out.', {'ref': TEXT}, ['ref'], lambda a: ['show', a['ref'], '--json']),
     'gdpr_record_sent': ('Record that the person says they sent a letter. Only after they said so.', {'ref': TEXT, 'date': TEXT}, ['ref'], lambda a: ['sent', a['ref'], '--date', a.get('date', '')]),
@@ -36,6 +38,15 @@ TOOLS: dict[str, tuple[str, dict[str, Any], list[str], Any]] = {
     'gdpr_filed': ('Record that the person says they filed the complaint.', {'ref': TEXT, 'case': TEXT, 'date': TEXT}, ['ref'], lambda a: ['filed', a['ref'], '--case', a.get('case', ''), '--date', a.get('date', '')]),
     'gdpr_complaint': ('Write the complaint to the authority. The person files it.', {'ref': TEXT}, ['ref'], lambda a: ['complaint', a['ref']]),
 }
+
+VIEW = 'ui://gdpr-chaser/dashboard.html'  # MCP Apps: a client that supports them draws this page in the chat
+VIEW_TYPE = 'text/html;profile=mcp-app'
+
+
+def tool(name: str) -> dict[str, Any]:
+    about, takes, needs, _ = TOOLS[name]
+    out: dict[str, Any] = {'name': name, 'description': about, 'inputSchema': {'type': 'object', 'properties': takes, 'required': needs}}
+    return dict(out, _meta={'ui': {'resourceUri': VIEW}}) if name == 'gdpr_dashboard' else out
 
 
 def call(name: str, given: dict[str, Any]) -> tuple[str, bool]:
@@ -66,14 +77,22 @@ def handle(message: dict[str, Any]) -> dict[str, Any] | None:
     if 'id' not in message:
         return None
     if method == 'initialize':
-        result: Any = {'protocolVersion': params.get('protocolVersion', '2025-06-18'), 'capabilities': {'tools': {}}, 'serverInfo': {'name': SLUG, 'version': VERSION}}
+        result: Any = {'protocolVersion': params.get('protocolVersion', '2025-06-18'), 'capabilities': {'tools': {}, 'resources': {}}, 'serverInfo': {'name': SLUG, 'version': VERSION}}
     elif method == 'ping':
         result = {}
     elif method == 'tools/list':
-        result = {'tools': [{'name': n, 'description': d, 'inputSchema': {'type': 'object', 'properties': p, 'required': r}} for n, (d, p, r, _) in TOOLS.items()]}
+        result = {'tools': [tool(name) for name in TOOLS]}
+    elif method == 'resources/list':
+        result = {'resources': [{'uri': VIEW, 'name': 'dashboard', 'description': 'The dashboard view', 'mimeType': VIEW_TYPE}]}
+    elif method == 'resources/read' and params.get('uri') == VIEW:
+        result = {'contents': [{'uri': VIEW, 'mimeType': VIEW_TYPE, 'text': pages.DASHBOARD.read_text(encoding='utf-8')}]}
+    elif method == 'resources/read':
+        return {'jsonrpc': '2.0', 'id': message['id'], 'error': {'code': -32002, 'message': 'Resource not found'}}
     elif method == 'tools/call':
         text, failed = call(params.get('name', ''), params.get('arguments') or {})
         result = {'content': [{'type': 'text', 'text': text}], 'isError': failed}
+        if params.get('name') == 'gdpr_dashboard' and not failed:
+            result['structuredContent'] = dashboard.snapshot(storage.load(), clock.today())
     else:
         return {'jsonrpc': '2.0', 'id': message['id'], 'error': {'code': -32601, 'message': 'Method not found'}}
     return {'jsonrpc': '2.0', 'id': message['id'], 'result': result}
