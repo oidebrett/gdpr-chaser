@@ -12,6 +12,7 @@ from typing import Any, Iterable
 
 from . import person, storage
 from .errors import Oops
+from urllib.parse import urlparse
 
 DATA = Path(__file__).parent / 'data'
 SOURCE = 'https://codeload.github.com/datenanfragen/data/tar.gz/refs/heads/master'
@@ -120,6 +121,38 @@ def route(entry: dict) -> str:
     if entry.get('email') and entry.get('prefer') != 'form':
         return entry['email']
     return entry.get('form') or entry.get('email', '')
+
+
+def domain_of(url: str) -> str:
+    """The registrable domain of a website, e.g. webwave.me for https://webwave.me/privacy."""
+    try:
+        host = urlparse(url).netloc or urlparse('//' + url).netloc
+    except Exception:
+        return ''
+    parts = host.lower().split('.')
+    return '.'.join(parts[-2:]) if len(parts) >= 2 else host
+
+
+def scam_check(sender_domain: str, entry: dict) -> str:
+    """Return a warning if the sender domain does not match the company's own website.
+
+    Fake breach notices are common: a notice that claims to be from WebWave but arrives
+    from mail.com is a red flag. Returns '' when everything matches or nothing is known.
+    """
+    if not sender_domain:
+        return ''
+    web = entry.get('web', '')
+    if not web:
+        return ''
+    company_domain = domain_of(web)
+    if not company_domain:
+        return ''
+    sender = sender_domain.lower()
+    if sender == company_domain or sender.endswith('.' + company_domain):
+        return ''
+    return ('WARNING: the sender domain "' + sender_domain + '" does not match the company\'s own website '
+            + company_domain + '. This may be a fake breach notice. Go to ' + web + ' yourself '
+            'and check there before you write to them.')
 
 
 def add(state: dict, name: str, email: str = '', form: str = '') -> str:
