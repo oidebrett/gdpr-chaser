@@ -38,6 +38,8 @@ python3 gdpr_chaser.py ask "COMPANY" --kind breach \
 
 It prints the reference, `gdpr-xxxxxxxx`.
 
+If the person asks to start again, run `reset --yes`. It backs up the records, clears every request and drafts the open drafts again. It refuses once a letter has been sent. Then show the person each new letter, as in step 3.
+
 ## 3. Send
 
 ```

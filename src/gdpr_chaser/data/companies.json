@@ -1874,6 +1874,7 @@
 "pxn-digital":{"name":"PXN GmbH","email":"datenschutz@pxn-digital.de","web":"https://pxn-digital.de/","countries":["de"],"types":["ads"],"quality":"verified","checked":"2026-12-25","source":"datenanfragen.de"},
 "pyur":{"name":"Tele Columbus AG","email":"datenschutz@pyur.com","web":"https://www.pyur.com/","also":["PŸUR"],"countries":["de"],"types":["telecommunication"],"quality":"tested","checked":"2026-12-25","source":"datenanfragen.de"},
 "q-division":{"name":"Q division GmbH","email":"datenschutz@q-division.de","web":"https://q-division.de/","countries":["all"],"types":["ads"],"quality":"verified","checked":"2026-12-25","source":"datenanfragen.de"},
+"qdrant":{"name":"Qdrant Solutions GmbH","email":"privacy@qdrant.com","web":"https://qdrant.tech","also":["Qdrant","Qdrant Cloud"],"countries":["all"],"types":["telecommunication"],"quality":"user","checked":"2026-12-29","source":"user"},
 "qnc-gmbh":{"name":"QNC GmbH","email":"datenschutz@qnc.de","also":["frag-einen-anwalt.de","123recht.de"],"countries":["de"],"quality":"verified","checked":"2026-12-25","source":"datenanfragen.de"},
 "qnniu":{"name":"JOICOM Corporation","web":"http://www.qnniu.com/","also":["Feelfit-Health Fitness Tool"],"countries":["all"],"types":["health"],"quality":"verified","checked":"2026-12-25","source":"datenanfragen.de"},
 "quadress":{"name":"QUADRESS GmbH","email":"dsb.quadress@zb-datenschutz.de","web":"http://www.quadress.de/","countries":["de"],"types":["addresses"],"quality":"verified","checked":"2026-12-25","source":"datenanfragen.de"},

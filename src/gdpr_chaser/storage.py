@@ -66,6 +66,14 @@ def save(state: State) -> None:
     write_private(file, json.dumps(state, indent=1, ensure_ascii=False))
 
 
+def backup() -> Path:
+    """A full private copy of the records beside the folder, before something that cannot be undone."""
+    source = home()
+    target = Path(tempfile.mkdtemp(prefix=source.name + '-backup-', dir=str(source.parent)))  # mkdtemp is owner-only
+    shutil.copytree(source, target / source.name)
+    return target / source.name
+
+
 @contextlib.contextmanager
 def locked() -> Iterator[None]:
     """One run at a time, so a scheduled run and a manual one cannot overwrite each other's records."""
