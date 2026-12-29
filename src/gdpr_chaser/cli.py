@@ -321,6 +321,19 @@ def simple(action: Any, said: str) -> Any:
     return run
 
 
+def do_reset(state: dict, args: Any) -> None:
+    if not args.yes:
+        raise Oops('This clears every request and drafts the open drafts again. Your details and companies stay. If that is what you want: reset --yes')
+    trial = dict(state)
+    count, made = tracker.reset(trial, clock.today())
+    print('Backup: ' + str(storage.backup()))
+    state['requests'] = trial['requests']
+    print(str(count) + ' cleared, ' + str(len(made)) + ' drafted again. Nothing was sent.')
+    for r in made:
+        print('  ' + r['ref'] + '  ' + r['company_name'] + ' (' + r['kind'] + ') to ' + r['to'])
+    ready(state)
+
+
 def drop_letter(request: dict, args: Any) -> None:
     if request['state'] == 'draft':
         raise Oops('That is the request itself. Use "drop ' + request['ref'] + '".')
@@ -364,6 +377,7 @@ COMMANDS: list[tuple[str, str, Any, list[tuple[str, dict]]]] = [
     ('done', 'the company answered in full', simple(lambda r, a: tracker.close(r, day_of(a)), 'Closed.'), [REF, DATE]),
     ('drop', 'throw a request away', simple(lambda r, a: tracker.close(r, clock.today(), 'dropped'), 'Dropped.'), [REF]),
     ('drop-letter', 'do not send the waiting follow-up', simple(drop_letter, 'Set aside.'), [REF]),
+    ('reset', 'start again: clear every request and draft the open drafts again', do_reset, [('--yes', dict(action='store_true', help='yes, clear them'))]),
     ('scoreboard', 'how each company did, without your details', do_score, []),
     ('update-list', 'download the current open company list', None, []),
     ('mcp', 'run as an MCP server for an AI assistant', None, []),

@@ -170,6 +170,7 @@ State only what the record or the mailbox shows. If a letter is not in sent mail
 ## Pitfalls
 
 - A draft is not a sent email. The deadline starts only with `sent`.
+- If the user asks to start again, run `python3 gdpr_chaser.py reset --yes`. It backs up the records, clears every request and drafts the open drafts again from the same facts. It refuses once a letter has been sent. Then show the user each new letter before saving a draft.
 - `ask` refuses a second open request to the same company. That is intended. Do not add `--again` unless the user asks for it.
 - If the company asked for ID or details and the user gave them, run `resume REF --date YYYY-MM-DD`, because the month then counts from that day.
 - This is not legal advice. For a compensation claim, suggest a lawyer or a consumer organisation.

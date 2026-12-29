@@ -8,7 +8,8 @@
 <style>
 :root{color-scheme:light dark;
 --ground:light-dark(#fbfcfa,#121613);--ink:light-dark(#18211b,#e8eee9);--soft:light-dark(#5a665e,#9aa79e);--line:light-dark(#d9dfda,#2c342e);
---green:light-dark(#1f6b3a,#6fc48c);--owed:light-dark(#a9cdb5,#31573f);--red:light-dark(#b3261e,#f2938c);--amber:light-dark(#8a5a00,#e3b04b)}
+--green:light-dark(#1f6b3a,#6fc48c);--owed:light-dark(#a9cdb5,#31573f);--red:light-dark(#b3261e,#f2938c);--amber:light-dark(#8a5a00,#e3b04b);
+--moving:#2f8a52;--stuck:#d08a00;--over:#c8372d;--rest:light-dark(#8b958e,#77827a)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--ground);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
 main{max-width:62rem;margin:0 auto;padding:1.5rem 1.25rem 2rem}
@@ -33,11 +34,22 @@ table{width:100%;border-collapse:collapse;font-size:.9rem}
 th{text-align:left;font-weight:500;color:var(--soft);font-size:.85rem}
 th,td{padding:.5rem 1rem .5rem 0;border-bottom:1px solid var(--line);vertical-align:top}
 .num{text-align:right;padding-right:0;font-variant-numeric:tabular-nums;white-space:nowrap}
-td small{display:block;color:var(--soft)}
+td small{display:block;color:var(--soft);font-weight:400}
 .date{white-space:nowrap;font-variant-numeric:tabular-nums}
 .late{color:var(--red);font-weight:600}.you{color:var(--amber);font-weight:600}
 summary{cursor:pointer;color:var(--soft);font-size:.9rem;margin-top:.75rem}
 details table{max-width:34rem}
+.key{display:flex;flex-wrap:wrap;gap:.25rem 1.25rem;font-size:.9rem;margin:.25rem 0 .75rem}
+.key i{display:inline-block;width:.65rem;height:.65rem;border-radius:2px;margin-right:.4rem}
+.rows{display:grid;gap:.5rem;margin:0;padding:0;list-style:none}
+.rows li{display:grid;grid-template-columns:minmax(7rem,26%) 1fr;gap:1rem;align-items:center;font-size:.9rem;padding:.15rem 0}
+.rows small{display:block;color:var(--soft)}
+.plot{display:flex;align-items:center;gap:.5rem;min-width:0}
+.plot div{display:flex;gap:2px;height:1rem;border-radius:0 4px 4px 0;overflow:hidden}
+.plot i{display:block;min-width:3px}
+.plot b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.waiting-fill{background:var(--moving)}.you-fill{background:var(--stuck)}.late-fill{background:var(--over)}.closed-fill,.intime-fill{background:var(--rest)}
+h3{font-size:.9rem;margin:1.25rem 0 .4rem}
 button{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:.375rem;padding:.25rem .7rem;cursor:pointer}
 button:hover{border-color:var(--soft)}
 :focus-visible{outline:2px solid var(--green);outline-offset:2px}
@@ -58,7 +70,10 @@ function el(tag, props, ...kids) {
 }
 const plural = (n, one, many) => n.toLocaleString() + ' ' + (n === 1 ? one : many || one + 's')
 const WHO = { late: 'Late', you: 'Needs you', waiting: 'Waiting', closed: 'Closed' }
+const PARTS = [['waiting', 'Moving'], ['you', 'Stuck on you'], ['late', 'Stuck on the company'], ['closed', 'Closed']]
 let refresh = null
+
+const STAGE = (d, r) => r.state === 'dropped' ? 'Dropped' : r.state === 'done' ? '' : d.stages.find(s => s.id === r.stage).label
 
 function deadline(r) {
   if (r.days_left == null) return r.due || '–'
@@ -83,6 +98,36 @@ function jobs(j) {
           : 'For comparison, a ' + j.survey.source + ', reported ' + j.survey.hours_each + ' hours per access request.'))))
 }
 
+// One row: a name, a bar on the shared scale, and one number at its end. The bar leaves room for the number.
+function bar(name, small, parts, most, end, says) {
+  const total = parts.reduce((n, p) => n + p[1], 0)
+  return el('li', { title: says }, el('span', {}, name, small ? el('small', {}, small) : null),
+    el('span', { class: 'plot', role: 'img', 'aria-label': says },
+      total ? el('div', { style: 'width:calc((100% - 5.5rem) * ' + total / most + ')' }, parts.filter(p => p[1]).map(p => el('i', { class: p[0] + '-fill', style: 'flex:' + p[1] + ' 0 0' }))) : null, el('b', {}, end)))
+}
+const key = items => el('div', { class: 'key' }, items.map(([part, text]) => el('span', {}, el('i', { class: part + '-fill' }), text)))
+
+function stages(d) {
+  const sum = part => d.stages.reduce((n, s) => n + s[part], 0)
+  const most = Math.max(...d.stages.map(s => s.total))
+  return [el('h2', {}, 'Where requests are'), key(PARTS.map(([part, label]) => [part, sum(part) + ' ' + label.toLowerCase()])),
+    el('ul', { class: 'rows' }, d.stages.map(s => bar(s.label, null, PARTS.map(([part]) => [part, s[part]]), most, s.total,
+      s.label + ': ' + (s.total ? PARTS.filter(([part]) => s[part]).map(([part, label]) => s[part] + ' ' + label.toLowerCase() + ' (' + d.requests.filter(r => r.stage === s.id && r.status === part && r.state !== 'dropped').map(r => r.company).join(', ') + ')').join('; ') : 'none'))))]
+}
+
+function speed(s) {
+  const shown = [...s.laggards, ...s.quickest], most = Math.max(1, ...shown.map(r => r.days))
+  const list = (title, rows, total) => rows.length ? [el('h3', {}, title + (total > rows.length ? ' (' + rows.length + ' of ' + total + ')' : '')),
+    el('ul', { class: 'rows' }, rows.map(r => bar(r.company, r.kind + ' · ' + (r.late ? plural(r.late, 'day') + ' late, ' : '') + r.note, [['intime', r.days - r.late], ['late', r.late]], most, plural(r.days, 'day'),
+      r.company + ', ' + r.kind + ': ' + plural(r.days, 'day') + ' since it was sent' + (r.late ? ', ' + plural(r.late, 'day') + ' past the deadline' : '') + ', ' + r.note)))] : []
+  const typical = (n, days, what) => n > 1 ? 'Typical time to ' + what + ': ' + plural(days, 'day') + '. ' : ''
+  return [el('h2', {}, 'Who is slow, who is quick'),
+    shown.length ? [el('p', { class: 'soft' }, 'Days from sending a request to the first answer, or to today if there is none. ' + typical(s.answers, s.answer_days, 'an answer') + typical(s.closes, s.close_days, 'close')),
+      key([['intime', 'Within the deadline'], ['late', 'Past the deadline']])]
+      : el('p', { class: 'soft' }, 'Nothing to compare yet. A company appears here when it answers or misses its deadline.'),
+    list('Furthest past the deadline', s.laggards, s.laggards_total), list('Quickest to answer', s.quickest, s.quickest_total)].flat(2)
+}
+
 function draw(d) {
   const c = d.counts
   const open = app.querySelector('details') && app.querySelector('details').open
@@ -91,9 +136,10 @@ function draw(d) {
     el('header', {}, el('h1', {}, 'GDPR Chaser'), el('span', {}, 'Updated ' + new Date(d.updated).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) + ' ', refresh ? el('button', { onclick: refresh }, 'Refresh') : null)),
     jobs(d.jobs),
     el('dl', {}, [['Need you', c.needs_you], ['Late', c.late], ['Waiting', c.waiting], ['Closed', c.closed], ['Complaints', c.complaints]].map(([k, v]) => el('div', {}, el('dt', {}, k), el('dd', {}, v)))),
+    ...(d.requests.length ? [...stages(d), ...speed(d.speed)] : []),
     el('h2', {}, 'Requests'),
     d.requests.length ? el('div', { class: 'scroll' }, el('table', {}, head('Company', 'Status', 'Next step', 'Deadline', 'Work'), el('tbody', {}, d.requests.map(r => el('tr', {},
-      el('td', {}, r.company, el('small', {}, r.kind + ' · ' + r.ref)), el('td', { class: r.status }, WHO[r.status]), el('td', {}, r.next),
+      el('td', {}, r.company, el('small', {}, r.kind + ' · ' + r.ref)), el('td', { class: r.status }, WHO[r.status], el('small', {}, STAGE(d, r))), el('td', {}, r.next),
       el('td', { class: 'date' }, deadline(r)), el('td', { class: 'num' }, r.hours ? r.hours + ' h' : '–'))))))
       : el('p', { class: 'soft' }, 'No requests yet. Ask your assistant to check your email for data breach notices, or to write to a company you name.'),
     d.activity.length ? el('h2', {}, 'Recent activity') : null,

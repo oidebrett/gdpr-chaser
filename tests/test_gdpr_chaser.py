@@ -4,6 +4,7 @@ import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -402,6 +403,75 @@ class Dashboard(Base):
         self.assertEqual((self.data()['requests'][0]['status'], self.data()['requests'][0]['days_left']), ('waiting', 31))
         self.on('2027-02-10')
         self.assertEqual((self.data()['requests'][0]['status'], self.data()['counts']['late'], self.data()['counts']['needs_you']), ('late', 1, 1))
+
+    def at(self):
+        data = self.data()
+        self.assertEqual(sum(s['total'] for s in data['stages']), len([r for r in data['requests'] if r['state'] != 'dropped']))
+        for s in data['stages']:
+            self.assertEqual(s['total'], s['waiting'] + s['you'] + s['late'] + s['closed'])
+        return data['requests'][0]['stage'], data['requests'][0]['status']
+
+    def test_stages(self):
+        ref = self.start()
+        self.assertEqual(self.at(), ('to_send', 'you'))
+        self.run_cli('sent', ref)
+        self.run_cli('reply', ref, '--kind', 'acknowledged')  # a receipt is not a reply
+        self.assertEqual(self.at(), ('asked', 'waiting'))
+        self.run_cli('reply', ref, '--kind', 'wants_id')
+        self.assertEqual(self.at(), ('talking', 'you'))
+        self.run_cli('drop-letter', ref)
+        self.on('2027-02-10')
+        self.run_cli('chase')
+        self.run_cli('sent', ref)
+        self.assertEqual(self.at(), ('chased', 'late'))
+        self.run_cli('reply', ref, '--kind', 'answered')
+        self.assertEqual(self.at(), ('answered', 'you'))
+        self.run_cli('done', ref)
+        self.assertEqual(self.at(), ('closed', 'closed'))
+
+    def test_a_bounced_or_dropped_request_is_not_the_company_being_slow(self):
+        ref = self.start()
+        self.run_cli('sent', ref)
+        self.run_cli('reply', ref, '--kind', 'bounced')
+        self.on('2027-06-01')
+        self.assertEqual((self.at(), self.data()['speed']['laggards']), (('to_send', 'you'), []))
+        self.run_cli('drop', ref)
+        self.assertEqual(sum(s['total'] for s in self.data()['stages']), 0)
+
+    def test_reset_drafts_again_and_never_loses_a_deadline(self):
+        ref = self.start('Ireland', 'spotify', 'breach', '--notice-date', '2027-01-02', '--told', 'affected', '--question', 'Was my key taken?')
+        self.run_cli('drop', re.search(r'gdpr-[0-9a-f]{8}', self.run_cli('ask', 'google', '--kind', 'access')).group())
+        self.run_cli('reset', code=1)
+        self.assertIn(ref, storage.load()['requests'])
+        said = self.run_cli('reset', '--yes')
+        saved = Path(re.search(r'Backup: (.+)', said).group(1))
+        self.addCleanup(shutil.rmtree, saved.parent)
+        self.assertEqual(len(json.loads((saved / 'state.json').read_text(encoding='utf-8'))['requests']), 2)
+        state = storage.load()
+        (new, made), = state['requests'].items()
+        self.assertNotEqual(new, ref)
+        self.assertEqual((made['company'], made['notice_date'], made['told'], made['questions'], made['sent']), ('spotify', '2027-01-02', ['affected'], ['Was my key taken?'], None))
+        self.assertEqual(state['profile']['name'], 'Alex Example')
+        self.run_cli('sent', new)
+        self.assertIn(new, self.run_cli('reset', '--yes', code=1))
+        self.assertIn(new, storage.load()['requests'])
+
+    def test_slow_and_quick(self):
+        slow, quick = self.start(), re.search(r'gdpr-[0-9a-f]{8}', self.run_cli('ask', 'google', '--kind', 'access')).group()
+        self.run_cli('sent', slow)
+        self.run_cli('sent', quick)
+        self.assertEqual((self.data()['speed']['laggards'], self.data()['speed']['quickest']), ([], []))  # still in time: neither slow nor quick
+        self.run_cli('reply', quick, '--kind', 'answered', '--date', '2027-01-04')
+        self.on('2027-02-10')
+        self.run_cli('done', quick)
+        s = self.data()['speed']
+        self.assertEqual([(r['ref'], r['days'], r['late'], r['answered']) for r in s['laggards']], [(slow, 37, 6, False)])
+        self.assertEqual([(r['ref'], r['days'], r['late']) for r in s['quickest']], [(quick, 0, 0)])
+        self.assertEqual((s['answers'], s['answer_days'], s['closes'], s['close_days']), (1, 0, 1, 37))
+        self.run_cli('reply', slow, '--kind', 'answered')  # a late answer stays with the slow ones, and its clock stops
+        self.on('2027-03-10')
+        self.assertEqual([(r['days'], r['late'], r['note']) for r in self.data()['speed']['laggards']], [(37, 6, 'answered')])
+        self.assertIn('Furthest past the deadline', dashboard.text(self.data()))
 
     def test_page_is_safe_private_and_current(self):
         self.run_cli('add', '</script><b>Bad', '--email', 'x@example.org')

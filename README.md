@@ -83,6 +83,8 @@ An ID check is sometimes reasonable, and then the deadline can pause. If you giv
 
 `python3 gdpr_chaser.py dashboard` writes a local page with every request, its deadline and what it needs. Once it exists, every command keeps it up to date.
 
+It shows which stage each request is in, and whether it is moving, stuck on you or stuck on the company. Below that, it compares how long companies took: those furthest past the deadline, and those quickest to answer.
+
 The large figure is the human work your requests took companies in the last 12 months, as a share of a full-time job of 1,720 hours. It is an estimate of work, not a count of people hired. The hours per step are cautious assumptions, listed at the top of [dashboard.py](src/gdpr_chaser/dashboard.py). [Where they come from](docs/sources.md#the-jobs-estimate).
 
 ## Sending and reading mail
@@ -119,6 +121,8 @@ If the agent cannot save drafts, it gives you a local page that opens each lette
    ```
 
    In the desktop app, open **Capabilities → Plugins**, choose **Rescan** and switch **GDPR Chaser** on. The page is in the sidebar.
+
+   After an update (`git pull`), restart the Hermes **dashboard** process to load the new page. If something else runs Hermes for you, such as NemoClaw or a container, restart the gateway and the dashboard with that tool. `hermes gateway restart` inside the container can start a second gateway.
 
 2. Connect your email to Hermes, if you have not done so.
 3. Start a new chat and say: "Use the gdpr-chaser skill to check my email for data breach notices." The first time, it asks for your name, your country and the email addresses companies know you by.
@@ -174,6 +178,8 @@ Both can draw the dashboard inside the chat, through the MCP server.
 | prepares the complaint | file it with your authority |
 
 Ask "What is the status of my GDPR requests?" at any time.
+
+To start again, run `reset --yes`. It backs up your records, clears every request and drafts the open drafts again from the same facts. It refuses once a letter has been sent, because that would lose a deadline.
 
 ## Limits
 

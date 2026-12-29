@@ -54,6 +54,9 @@ def queue(request: dict, label: str, title: str, body: str, day: dt.date, **more
     return letter
 
 
+FACTS = ('notice_date', 'notice', 'notified', 'identifier', 'told', 'questions', 'notice_lost')  # what a person said about a request
+
+
 def ask(state: dict, name: str, kind: str, day: dt.date, *, notice_date: str = '', notice: str = '', notified: bool = True,
         identifier: str = '', again: bool = False, told: Any = (), questions: Any = (), notice_lost: bool = False) -> dict[str, Any]:
     profile = person.need(state)
@@ -90,6 +93,18 @@ def ask(state: dict, name: str, kind: str, day: dt.date, *, notice_date: str = '
     queue(request, 'request', 'Request', templates.first(profile, request), day)
     state['requests'][ref] = request
     return request
+
+
+def reset(state: dict, day: dt.date) -> tuple[int, list[dict[str, Any]]]:
+    """Forget every request and draft the open drafts again from the same facts. Never once a letter has gone: that would lose a legal deadline."""
+    old = list(state['requests'].values())
+    gone = [r['ref'] for r in old if r.get('sent')]
+    if gone:
+        raise Oops('Already sent: ' + ', '.join(gone) + '. A reset would lose their deadlines, so nothing was changed. Use "drop REF" for single drafts.')
+    fresh = dict(state, requests={})
+    made = [ask(fresh, r['company'], r['kind'], day, **{k: r[k] for k in FACTS if k in r}) for r in old if r['state'] == 'draft']
+    state['requests'] = fresh['requests']  # only now, so a draft that cannot be made again leaves the records alone
+    return len(old), made
 
 
 def sent(request: dict, day: dt.date) -> None:
