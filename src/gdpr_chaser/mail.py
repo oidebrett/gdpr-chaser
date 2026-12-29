@@ -1,20 +1,24 @@
 """Your own mailbox: sending over SMTP, and looking for replies over IMAP. The password is never written to disk."""
 from __future__ import annotations
 
+import base64
 import email
 import email.policy
 import getpass
 import imaplib
+import json
 import os
 import re
 import smtplib
 import ssl
+import subprocess
 import sys
 from email.message import EmailMessage
 from email.utils import formataddr, make_msgid, parseaddr
+from pathlib import Path
 from typing import Any, Iterator
 
-from . import ENV
+from . import ENV, person
 from .errors import Oops
 
 SERVERS = {  # domain: (smtp host, port, imap host)
@@ -130,3 +134,40 @@ def inbox(profile: dict, requests: list[dict]) -> list[dict[str, Any]]:
     except (OSError, imaplib.IMAP4.error) as problem:
         raise Oops('Could not read the mailbox at ' + host + ': ' + str(problem)) from None
     return found
+
+
+def draft_gmail(state: dict, ref: str) -> str:
+    """Create a Gmail draft for one waiting letter via the Gmail API. Returns the draft id."""
+    import base64, json, subprocess
+    from . import storage, tracker
+    from urllib.request import Request, urlopen
+    from urllib.error import URLError, HTTPError
+
+    request = tracker.get(state, ref)
+    pending = tracker.waiting(request)
+    if not pending or request['via'] != 'email':
+        raise Oops('No email is waiting for ' + ref + '.')
+    letter = pending[0]
+    profile = person.need(state)
+
+    token_path = Path.home() / '.hermes' / 'google-tokens.json'
+    if not token_path.exists():
+        raise Oops('No Gmail tokens at ' + str(token_path) + '. Run daily_gmail.py first to authorise.')
+    tokens = json.loads(token_path.read_text(encoding='utf-8'))
+    access_token = tokens.get('access_token') or ''
+
+    raw = base64.urlsafe_b64encode(message(profile, request, letter).as_bytes()).decode()
+    body = json.dumps({'message': {'raw': raw}}).encode()
+    req = Request('https://gmail.googleapis.com/gmail/v1/users/me/drafts', data=body,
+                  headers={'Authorization': 'Bearer ' + access_token, 'Content-Type': 'application/json'})
+    try:
+        with urlopen(req, timeout=60) as answer:
+            d = json.loads(answer.read().decode())
+    except HTTPError as e:
+        if e.code == 401:
+            raise Oops('Gmail token expired. Run: python3 daily_gmail.py --exchange-code <CODE>')
+        raise Oops('Gmail draft failed (HTTP ' + str(e.code) + '): ' + e.read().decode()[:500])
+    except URLError as e:
+        raise Oops('Gmail draft failed: ' + str(e))
+
+    return d.get('id', '')

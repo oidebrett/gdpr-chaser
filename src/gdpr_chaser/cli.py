@@ -103,6 +103,14 @@ def do_ask(state: dict, args: Any) -> None:
     made = tracker.ask(state, args.company, args.kind, clock.today(), notice_date=args.notice_date, notice=args.notice, notified=not args.not_notified,
                        identifier=args.identifier, again=args.again, told=args.told, questions=args.question, notice_lost=args.notice_lost)
     print('Drafted ' + made['ref'] + ': ' + args.kind + ' request to ' + made['company_name'] + ' (' + made['to'] + ').\n' + WARNING)
+    # Scam check: does the company's own website match the domain you heard from?
+    profile = state.get('profile') or {}
+    company = companies.everything(state).get(made['company'], {})
+    sender = (args.sender_domain or '').strip()
+    if sender:
+        warn = companies.scam_check(sender, company)
+        if warn:
+            print('\\n' + warn)
     ready(state)
 
 
@@ -182,6 +190,11 @@ def do_page(state: dict, args: Any) -> None:
     print(pages.send_page(state)[0].as_uri())
 
 
+def do_dashboard(state: dict, args: Any) -> None:
+    path, count = pages.dashboard_page(state)
+    print(str(count) + ' request' + ('s' if count != 1 else '') + ' tracked. Open the dashboard: ' + path.as_uri())
+
+
 def do_sent(state: dict, args: Any) -> None:
     refs = [r['ref'] for r in state['requests'].values() if tracker.waiting(r) and r['via'] == 'email'] if args.refs == ['all'] else args.refs
     for ref in refs:
@@ -211,6 +224,14 @@ def do_send(state: dict, args: Any) -> None:
         tracker.sent(request, clock.today())
         storage.save(state)  # after every email, so an interruption never sends one twice
         print('  sent to ' + request['company_name'])
+
+
+def do_draft_gmail(state: dict, args: Any) -> None:
+    from . import mail as gmail
+    draft_id = gmail.draft_gmail(state, args.ref)
+    print('Gmail draft created: ' + draft_id)
+    print('Open Gmail and review it before you send. Then run: sent ' + args.ref)
+
 
 
 def do_inbox(state: dict, args: Any) -> None:
@@ -320,11 +341,14 @@ COMMANDS: list[tuple[str, str, Any, list[tuple[str, dict]]]] = [
         ('--told', dict(nargs='+', default=[], choices=list(templates.BREACH), help='breach: what their notice already told you, left out of the questions')),
         ('--question', dict(action='append', default=[], help='breach: a question of your own; repeat for more')),
         ('--questions-file', dict(default='', help='the same from a text file, one question per line')),
-        ('--again', dict(action='store_true', help='ask again within six months, because something new happened'))]),
+        ('--again', dict(action='store_true', help='ask again within six months, because something new happened')),
+        ('--sender-domain', dict(default='', help='breach: the domain the notice came from, for a scam check'))]),
     ('brokers', 'data brokers in Europe: list them, or draft the next ' + str(BATCH), do_brokers, [('--write', dict(action='store_true')), ('--kind', dict(choices=['access', 'erase', 'object'], default='access'))]),
     ('page', 'write the page you send letters from', do_page, []),
+    ('dashboard', 'a single page showing where every request stands and what is late', do_dashboard, []),
     ('sent', 'record letters you sent yourself; the deadline starts', do_sent, [('refs', dict(nargs='+', help='references, or "all" for the emails')), DATE]),
     ('send', 'send the waiting emails from your own mailbox', do_send, [('--yes', dict(action='store_true', help='do not ask first'))]),
+    ('draft-gmail', 'create a Gmail draft for one waiting letter so you can review and send it yourself', do_draft_gmail, [REF, DATE]),
     ('list', 'every open request and what it needs', do_list, [('--all', dict(action='store_true')), ('--json', dict(action='store_true', help='for another program'))]),
     ('show', 'one request: its history and letters', do_show, [REF, ('--json', dict(action='store_true', help='where it stands and the waiting letter, for another program')), ('--raw', dict(action='store_true', help='the waiting email as the "raw" value the Gmail API takes'))]),
     ('edit', 'change a waiting letter in your editor', do_edit, [REF]),
