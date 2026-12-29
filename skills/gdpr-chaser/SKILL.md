@@ -85,7 +85,7 @@ If the company is missing, open the privacy policy on its own website and add th
 python3 gdpr_chaser.py add 'COMPANY' --email 'PRIVACY@ADDRESS'
 ```
 
-Work out what the notice leaves open for this user, for example whether password hashes were taken, when the company discovered it, or which keys were read. Write two to five short questions, in your own words and one per line, to a temporary file with your file tool. Then run:
+Work out what the notice leaves open for this user, for example whether password hashes were taken, when the company discovered it, or which keys were read. Write two to five short questions, in your own words, one per line and without numbers (the letter adds them), to a temporary file with your file tool. Then run:
 
 ```
 python3 gdpr_chaser.py ask 'COMPANY' --kind breach --notice-date YYYY-MM-DD --questions-file /tmp/gdpr-questions.txt --told affected consequences measures
