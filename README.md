@@ -1,0 +1,172 @@
+# GDPR Chaser
+
+You got the email: "We have experienced a security incident." It does not say what they know about you, what was taken, or what it means for you.
+
+You have the right to ask, and they have one month to answer. Most people never ask, and many companies count on that. This tool asks for you, counts the days, and does not let it drop.
+
+Python only, no dependencies, no account. Your details and records stay on your computer.
+
+## What it does
+
+1. **Writes the request.** For a breach it asks up to 14 specific questions, each with the GDPR article it rests on, plus any of your own.
+2. **Finds the contact.** About 2,700 companies are on the list, including the major platforms, credit agencies, ad-tech firms and 140 European data brokers.
+3. **Finds your authority.** All 27 EU countries, Norway, Iceland, Liechtenstein and the UK, plus the 16 German Land authorities.
+4. **Starts the clock** when you send, and works out the legal deadline.
+5. **Answers the usual excuses:** send your passport, use our portal, pay a fee, we need more time, we have nothing on you.
+6. **Steps up when they are late:** a reminder, a last letter, then a complaint to your authority with the timeline and every letter enclosed.
+
+It never sends, files or answers anything unless you tell it to.
+
+## Start
+
+You need Python 3.9 or newer.
+
+```
+python3 gdpr_chaser.py
+```
+
+That opens a menu. Every item is also a command:
+
+```
+python3 gdpr_chaser.py setup
+python3 gdpr_chaser.py ask spotify --kind breach --notice-date 2026-12-20
+python3 gdpr_chaser.py page          # read the letter, open it in your email, send it
+python3 gdpr_chaser.py sent all      # the deadline starts
+python3 gdpr_chaser.py chase         # run this weekly
+```
+
+If their notice already answered some points, leave those out with `--told`, and add your own with `--question "..."`.
+
+Is the company not on the list? Look for the contact in its privacy policy and add it: `add "Example Ltd" --email privacy@example.com`.
+
+## The requests
+
+| Kind | Use it when | Basis |
+|---|---|---|
+| `breach` | they were hacked and you want to know what it means for you | Articles 15 and 34 |
+| `access` | you want to know what they hold, where it came from and who got it | Article 15 |
+| `erase` | you want it deleted | Article 17 |
+| `object` | you want marketing and profiling to stop | Article 21(2) |
+| `port` | you want your data in a usable file | Article 20 |
+
+If you may want proof later, send `breach` or `access` before `erase`.
+
+## When they answer
+
+`reply REF` reads the text you paste, says what it looks like, and lets you decide.
+
+| They say | The tool |
+|---|---|
+| "We received your request" | keeps the clock running |
+| "We need more time" | accepts it if it came within the month, objects if it came late |
+| "Send a copy of your ID" | asks why they doubt who you are and offers a lighter check |
+| "Use our portal" | tells them the request already counts |
+| "There is a fee" | points to Article 12(5): free, unless they prove an exception |
+| "We cannot do that" | asks for the ground and the reasons, and after a second refusal sends the last letter |
+| "We hold nothing about you", after telling you about a breach | asks how they were able to write to you |
+| an answer with holes in it | `gaps REF` lists what a full answer contains, and writes to ask for the rest |
+
+An ID check is sometimes reasonable, and then the deadline can pause. If you give them what they ask for, run `resume REF`.
+
+## When they do not
+
+| When | What `chase` does |
+|---|---|
+| more than 3 days after the deadline | writes a reminder with 7 days to answer |
+| after that | writes a last letter: 14 days, or 30 in the UK, where it is also a formal complaint to the company |
+| after that | tells you to run `complaint REF`, which builds the file for your authority |
+| 3 months after you filed | tells you to ask the authority for news |
+
+`scoreboard` shows how late each company was, without your details in it. If you publish it, stick to the facts in your records.
+
+## Sending and reading mail
+
+The send page needs no setup. To let the tool send from your mailbox, run `send` and give an **app password** from your provider. It is asked for each time and never stored. `inbox` looks for replies that quote your reference. It opens the mailbox read-only.
+
+Settings, if your provider is not known: `GDPR_CHASER_SMTP_HOST`, `GDPR_CHASER_SMTP_PORT`, `GDPR_CHASER_IMAP_HOST`, `GDPR_CHASER_IMAP_PORT`, `GDPR_CHASER_IMAP_FOLDERS`, `GDPR_CHASER_MAIL_USER`, `GDPR_CHASER_MAIL_PASSWORD`.
+
+## Set up an AI agent to do this for you
+
+An AI agent that can read your email can find breach notices, prepare the letters, watch for replies and tell you where each request stands. You read and send every email yourself.
+
+The instructions for the agent are a skill: [skills/gdpr-chaser/SKILL.md](skills/gdpr-chaser/SKILL.md).
+
+### What the agent needs
+
+- **This project** on the same computer, and permission to run commands there.
+- **Your mailbox:** permission to read and search mail, and to save drafts. If your email connection lets you choose, leave sending off. The skill tells the agent never to send, but only the permission can prevent it.
+
+If the agent cannot save drafts, it gives you a local page that opens each letter in your email.
+
+### Hermes Agent
+
+1. Get the project and install the skill for [Hermes](https://github.com/NousResearch/hermes-agent):
+
+   ```
+   git clone https://github.com/oidebrett/gdpr-chaser.git
+   cd gdpr-chaser
+   mkdir -p ~/.hermes/skills
+   cp -R skills/gdpr-chaser ~/.hermes/skills/
+   hermes config set skills.config.gdpr_chaser.path "$PWD"
+   ```
+
+2. Connect your email to Hermes, if you have not done so.
+3. Start a new chat and say: "Use the gdpr-chaser skill to check my email for data breach notices." The first time, it asks for your name, your country and the email addresses companies know you by.
+4. To make it automatic, schedule a check. This one runs every Monday at 9:
+
+   ```
+   hermes cron create "0 9 * * 1" "Run the weekly check in the gdpr-chaser skill and tell me what needs my approval. Send nothing." --skill gdpr-chaser
+   ```
+
+After you update the project, copy the skill again.
+
+### Claude Code
+
+Copy the skill to your personal skills folder, then start `claude` in the project folder and ask for the same check. It also needs an email connector.
+
+```
+mkdir -p ~/.claude/skills
+cp -R skills/gdpr-chaser ~/.claude/skills/
+```
+
+### Other agents
+
+- **It can run commands:** tell it to read [AGENTS.md](AGENTS.md), and schedule the prompt above with whatever scheduler it has.
+- **It uses MCP:** add this server. It can draft, track and explain, and has no tool that sends.
+
+  ```json
+  {"mcpServers": {"gdpr-chaser": {"command": "python3", "args": ["/path/to/gdpr_chaser.py", "mcp"]}}}
+  ```
+
+### What happens on its own, and what waits for you
+
+| The agent does | You do |
+|---|---|
+| finds breach notices and sorts out fakes and news | choose which companies to write to |
+| writes the letter and saves it as a draft | read it and send it |
+| finds it in your sent mail and starts the deadline | |
+| finds replies and says what they mean | confirm before they are recorded |
+| drafts reminders when a company is late | send them |
+| prepares the complaint | file it with your authority |
+
+Ask "What is the status of my GDPR requests?" at any time.
+
+## Limits
+
+- Letters are in English. Some authorities want the complaint in their own language.
+- The deadline moves off weekends but not off public holidays. The 3 extra days before a reminder allow for that.
+- A company only has to tell you about a breach itself when the risk to you is high. The letter asks for more than that minimum and says which part rests on which article.
+- Contacts go out of date. `update-list` fetches the current open list. See [where the rules and contacts come from](docs/sources.md).
+- This is not legal advice. Read the [policy](policy.md).
+
+## Files
+
+Your records are in `~/.gdpr-chaser` (set `GDPR_CHASER_HOME` to move them). They hold your name, your emails and your letters, so never commit or share that folder.
+
+To rename the project, change the three names at the top of `src/gdpr_chaser/__init__.py`, then the folder names and `pyproject.toml`.
+
+Run the tests with `python3 -m unittest discover -s tests`.
+
+## Credit
+
+The framework follows [f*ck_data_brokers](https://github.com/gary23w/f-ck_data_brokers) (MIT), and the company list comes from [Datenanfragen.de](https://github.com/datenanfragen/data) (CC0). See [NOTICE](NOTICE). This project is MIT licensed.

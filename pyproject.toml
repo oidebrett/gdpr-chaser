@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gdpr-chaser"
+version = "0.1.0"
+description = "Send GDPR requests, track the legal deadline, and escalate to your data protection authority. No dependencies."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.9"
+dependencies = []
+
+[project.scripts]
+gdpr-chaser = "gdpr_chaser.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+gdpr_chaser = ["data/*.json"]

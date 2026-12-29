@@ -1,0 +1,376 @@
+import contextlib
+import datetime as dt
+import io
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'src'))
+from gdpr_chaser import authorities, cli, clock, companies, mail, mcp_server, replies, storage, templates, tracker  # noqa: E402
+from gdpr_chaser.errors import Oops  # noqa: E402
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        patch = mock.patch.dict(os.environ, {'GDPR_CHASER_HOME': folder.name, 'GDPR_CHASER_TODAY': '2027-01-04'})
+        patch.start()
+        self.addCleanup(patch.stop)
+        companies.cache.clear()
+
+    def on(self, day):
+        os.environ['GDPR_CHASER_TODAY'] = day
+
+    def run_cli(self, *words, code=0):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out), mock.patch('sys.stdin', io.StringIO('')):
+            self.assertEqual(cli.main(list(words)), code, out.getvalue())
+        return out.getvalue()
+
+    def start(self, country='Ireland', company='spotify', kind='breach', *more):
+        self.run_cli('setup', '--name', 'Alex Example', '--email', 'alex@example.com', '--country', country, '--other', '')
+        ref = re.search(r'gdpr-[0-9a-f]{8}', self.run_cli('ask', company, '--kind', kind, *more)).group()
+        return ref
+
+    def request(self, ref):
+        return storage.load()['requests'][ref]
+
+
+class Deadlines(unittest.TestCase):
+    def test_calendar_month(self):
+        d = dt.date
+        self.assertEqual(clock.due(d(2026, 3, 5)), d(2026, 4, 6))       # 5 April 2026 is a Sunday
+        self.assertEqual(clock.due(d(2026, 8, 31)), d(2026, 9, 30))     # there is no 31 September
+        self.assertEqual(clock.due(d(2027, 1, 31)), d(2027, 3, 1))      # 28 February 2027 is a Sunday
+        self.assertEqual(clock.due(d(2026, 12, 29)), d(2027, 1, 29))
+        self.assertEqual(clock.due(d(2026, 12, 29), 3), d(2027, 3, 29))
+
+
+class Data(Base):
+    def test_every_country_has_an_authority(self):
+        self.assertEqual(len(authorities.COUNTRIES), 31)
+        self.assertEqual(len(authorities.LAENDER), 16)
+        for entry in [*authorities.COUNTRIES.values(), *authorities.LAENDER.values()]:
+            self.assertTrue(companies.web(entry['web']) and entry['checked'] and entry['source'])
+
+    def test_every_contact_is_usable(self):
+        for key, entry in companies.everything({'companies': {}}).items():
+            if entry.get('email'):
+                self.assertRegex(entry['email'], r'^[^@\s]+@[^@\s]+$', key)
+            if entry.get('form'):
+                self.assertTrue(companies.web(entry['form']), key)
+        for key in json.loads((companies.DATA / 'majors.json').read_text(encoding='utf-8'))['companies']:
+            self.assertTrue(companies.route(companies.everything({'companies': {}})[key]), key)
+
+    def test_never_picks_a_partial_or_foreign_match(self):
+        state = {'companies': {}}
+        self.assertEqual(companies.pick(state, 'YouTube', 'ie')[0], 'google')
+        self.assertEqual(companies.pick(state, 'amazon', 'gb')[0], 'amazon-gb')
+        self.assertEqual(companies.pick(state, 'amazon', 'ie')[0], 'amazon-eu')
+        for name in ('vodafone', 'spoti'):
+            with self.assertRaises(Oops):
+                companies.pick(state, name, 'ie')
+
+    def test_own_entry_wins(self):
+        self.start()
+        self.run_cli('add', 'Spotify AB', '--email', 'dpo@spotify.example')
+        state = storage.load()
+        self.assertEqual(companies.route(companies.pick(state, 'Spotify AB', 'ie')[1]), 'dpo@spotify.example')
+
+
+class Letters(Base):
+    def test_breach_letter(self):
+        body = self.request(self.start('Ireland', 'spotify', 'breach', '--notice-date', '2026-12-20', '--notice', 'Emails\nleaked'))['letters'][0]['body']
+        for part in ('Article 15(1)(g)', '20 December 2026', '"Emails leaked"', 'C-154/21', 'Alex Example', 'European Economic Area'):
+            self.assertIn(part, body)
+
+    def test_uk_letters_use_uk_law(self):
+        ref = self.start('UK')
+        body = self.request(ref)['letters'][0]['body']
+        self.assertIn('UK GDPR', body)
+        self.assertNotIn('C-154/21', body)
+        self.run_cli('sent', ref)
+        for day in ('2027-02-10', '2027-02-20'):
+            self.on(day)
+            self.run_cli('chase')
+            self.run_cli('sent', ref)
+        self.assertIn('section 164A', self.request(ref)['letters'][-1]['body'])
+        self.assertEqual(self.request(ref)['quiet_until'], '2027-03-22')
+
+    def test_every_kind_and_answer_renders(self):
+        for country in ('Ireland', 'UK'):
+            for kind in templates.KINDS:
+                ref = self.start(country, 'spotify', kind)
+                self.run_cli('sent', ref)
+                state = storage.load()
+                for label in ('wants_id', 'wants_details', 'use_form', 'fee', 'refused', 'no_data', 'late_extension'):
+                    self.assertNotIn('{', templates.answer(state['profile'], state['requests'][ref], label))
+                self.run_cli('gaps', ref, next(iter(templates.ITEMS[kind])))
+                self.run_cli('drop', ref)
+
+
+class Ladder(Base):
+    def test_silence_ends_in_a_complaint(self):
+        ref = self.start()
+        self.run_cli('sent', ref)
+        self.assertEqual(self.request(ref)['due'], '2027-02-04')
+        self.on('2027-02-05')
+        self.assertIn('Nothing is overdue', self.run_cli('chase'))
+        self.run_cli('complaint', ref, code=1)
+        self.on('2027-02-08')
+        self.assertIn('reminder due', self.run_cli('chase'))
+        self.run_cli('chase')  # again: still one reminder
+        self.assertEqual([l['label'] for l in self.request(ref)['letters']], ['request', 'reminder'])
+        self.run_cli('sent', ref)
+        self.on('2027-02-15')
+        self.assertIn('Nothing is overdue', self.run_cli('chase'))
+        self.on('2027-02-16')
+        self.run_cli('chase')
+        self.on('2027-02-18')  # sent later than written: it is dated again
+        self.run_cli('page')
+        self.assertIn('4 March 2027', self.request(ref)['letters'][-1]['body'])
+        self.run_cli('sent', ref)
+        self.run_cli('complaint', ref, code=1)
+        self.on('2027-03-05')
+        self.assertIn('complaint ' + ref, self.run_cli('chase'))
+        self.run_cli('complaint', ref)
+        text = (storage.outbox() / ('complaint-' + ref + '.txt')).read_text(encoding='utf-8')
+        for part in ('Data Protection Commission', 'Article 77', '29 days late', 'ENCLOSURE 3'):
+            self.assertIn(part, text)
+        self.run_cli('filed', ref, '--case', 'C-1')
+        self.on('2027-06-20')
+        self.assertIn('ask the authority', self.run_cli('chase'))
+
+    def test_extension_counts_only_in_time(self):
+        ref = self.start()
+        self.run_cli('sent', ref)
+        self.on('2027-01-20')
+        self.run_cli('reply', ref, '--kind', 'extension')
+        self.assertEqual(self.request(ref)['due'], '2027-04-05')  # 4 April 2027 is a Sunday
+        self.run_cli('reply', ref, '--kind', 'extension')
+        self.assertEqual(self.request(ref)['due'], '2027-04-05')
+        other = self.start('Ireland', 'criteo')
+        self.run_cli('sent', other, '--date', '2027-01-04')
+        self.on('2027-02-05')
+        self.run_cli('reply', other, '--kind', 'extension')
+        self.assertEqual(self.request(other)['due'], '2027-02-04')
+        self.assertIn('valid only if', self.request(other)['letters'][-1]['body'])
+
+    def test_second_refusal_goes_to_the_last_letter(self):
+        ref = self.start()
+        self.run_cli('sent', ref)
+        self.run_cli('reply', ref, '--kind', 'refused')
+        self.run_cli('sent', ref)
+        self.run_cli('reply', ref, '--kind', 'refused')
+        self.assertEqual(self.request(ref)['letters'][-1]['label'], 'final')
+        self.assertIn('declined to act', self.request(ref)['letters'][-1]['body'])
+
+    def test_partial_answer(self):
+        ref = self.start()
+        self.run_cli('sent', ref)
+        self.run_cli('reply', ref, '--kind', 'answered')
+        self.on('2027-03-01')
+        self.assertIn('"gaps"', self.run_cli('chase'))  # an answered request is not chased as silent
+        self.run_cli('gaps', ref, 'nonsense', code=1)
+        self.run_cli('gaps', ref, 'source')
+        self.assertIn('Article 15(1)(g)', self.request(ref)['letters'][-1]['body'])
+        self.run_cli('done', ref)
+        self.assertIn('No open requests', self.run_cli('list'))
+
+    def test_resume_bounce_and_repeat(self):
+        ref = self.start()
+        self.run_cli('sent', ref)
+        self.run_cli('reply', ref, '--kind', 'wants_id')
+        self.on('2027-01-11')
+        self.run_cli('resume', ref)
+        self.assertEqual(self.request(ref)['due'], '2027-02-11')
+        self.run_cli('reply', ref, '--kind', 'bounced')
+        self.run_cli('readdress', ref, 'dpo@spotify.example')
+        self.assertIsNone(self.request(ref)['due'])
+        self.run_cli('ask', 'spotify', code=1)
+        self.run_cli('sent', ref)
+        self.run_cli('done', ref)
+        self.run_cli('ask', 'spotify', code=1)
+        self.run_cli('ask', 'spotify', '--again')
+
+    def test_future_dates_are_refused(self):
+        ref = self.start()
+        self.run_cli('sent', ref, '--date', '2027-01-05', code=1)
+        self.assertIsNone(self.request(ref)['sent'])
+
+    def test_damaged_records_are_not_a_fresh_start(self):
+        self.start()
+        (storage.home() / 'state.json').write_text('{"prof', encoding='utf-8')
+        self.assertIn('cannot be read', self.run_cli('list', code=1))
+        self.assertEqual((storage.home() / 'state.json').read_text(encoding='utf-8'), '{"prof')
+
+
+class Mail(Base):
+    def test_send_records_each_email_and_keeps_failures(self):
+        good = self.start()
+        self.run_cli('ask', 'criteo')
+        bad = next(r for r in storage.load()['requests'] if r != good)
+        import smtplib
+
+        class Fake:
+            notes = []
+            def __init__(self, *a, **k): pass
+            def __enter__(self): return self
+            def __exit__(self, *a): pass
+            def login(self, *a): pass
+            def send_message(self, note):
+                if 'criteo' in note['To']:
+                    raise smtplib.SMTPRecipientsRefused({})
+                self.notes.append(note)
+        env = {'GDPR_CHASER_SMTP_HOST': 'mail.example.com', 'GDPR_CHASER_MAIL_PASSWORD': 'x'}
+        with mock.patch.dict(os.environ, env), mock.patch('smtplib.SMTP_SSL', Fake):
+            self.assertIn('Nothing was sent', self.run_cli('send'))  # not confirmed
+            self.assertEqual(Fake.notes, [])
+            self.run_cli('send', '--yes')
+        self.assertEqual(len(Fake.notes), 1)
+        self.assertEqual(self.request(good)['state'], 'open')
+        self.assertEqual(self.request(bad)['state'], 'draft')
+        self.assertNotIn('"x"', (storage.home() / 'state.json').read_text(encoding='utf-8'))
+
+    def test_inbox_is_read_only_and_changes_nothing(self):
+        ref = self.start()
+        self.run_cli('sent', ref)
+        raw = ('From: Privacy <privacy@spotify.com>\r\nTo: alex@example.com\r\nSubject: Re\r\nMessage-ID: <1@x>\r\nDate: Tue, 05 Jan 2027 10:00:00 +0000\r\n\r\n'
+               'Please send a copy of your passport. ' + ref).encode()
+
+        class Box:
+            readonly = None
+            def __init__(self, *a, **k): pass
+            def __enter__(self): return self
+            def __exit__(self, *a): pass
+            def login(self, *a): pass
+            def select(self, folder, readonly=False): Box.readonly = readonly; return 'OK', []
+            def search(self, *a): return 'OK', [b'1']
+            def fetch(self, n, what): assert 'PEEK' in what; return 'OK', [(b'', raw), b')']
+        with mock.patch.dict(os.environ, {'GDPR_CHASER_IMAP_HOST': 'h', 'GDPR_CHASER_MAIL_PASSWORD': 'x'}), mock.patch('imaplib.IMAP4_SSL', Box):
+            out = self.run_cli('inbox')
+            self.assertIn('--kind wants_id --date 2027-01-05', out)
+            self.assertNotIn('NOT the address', out)
+            self.assertIn('0 new', self.run_cli('inbox'))
+        self.assertTrue(Box.readonly)
+        self.assertEqual(len(self.request(ref)['letters']), 1)
+
+    def test_page_escapes(self):
+        self.start('Ireland', 'spotify', 'breach', '--notice', '<script>alert(1)</script>')
+        page = (storage.outbox() / 'send.html').read_text(encoding='utf-8')
+        self.assertNotIn('<script>alert', page)
+        self.assertIn('mailto:privacy@spotify.com?subject=', page)
+
+
+class FromAnEmail(Base):
+    """The path in AGENTS.md: a notice, a draft for another mail program, the clock, a reply."""
+    def test_shell(self):
+        ref = self.start('Ireland', 'Spotify', 'breach', '--notice-date', '2026-12-20', '--question', 'First?', '--question', 'Second?',
+                         '--told', 'affected', 'measures')
+        out = json.loads(self.run_cli('show', ref, '--json'))
+        self.assertEqual((out['next'], out['waiting']['to']), ('send', 'privacy@spotify.com'))
+        self.assertIn(ref, out['waiting']['subject'])
+        body = out['waiting']['body']
+        self.assertIn('1. First?\n2. Second?', body)
+        self.assertIn('no need to repeat', body)
+        self.assertNotIn('yes or no (Articles', body)
+        self.assertNotIn('Article 34(3)', body)
+        self.assertIn('already have an open request', self.run_cli('ask', 'spotify', code=1))
+        self.run_cli('sent', ref)
+        self.assertIsNone(json.loads(self.run_cli('show', ref, '--json'))['waiting'])
+        self.assertEqual(json.loads(self.run_cli('list', '--json'))[0]['due'], '2027-02-04')
+
+    def test_mcp(self):
+        self.run_cli('setup', '--name', 'A B', '--email', 'a@example.com', '--country', 'Ireland', '--other', '')
+        text, failed = mcp_server.call('gdpr_ask', {'company': 'discord', 'kind': 'breach', 'told': ['affected'], 'questions': ['Which?']})
+        self.assertFalse(failed, text)
+        ref = re.search(r'gdpr-[0-9a-f]{8}', text).group()
+        self.assertEqual(json.loads(mcp_server.call('gdpr_draft', {'ref': ref})[0])['waiting']['to'], 'privacy@discord.com')
+        for name, given in (('gdpr_record_sent', {}), ('gdpr_record_reply', {'kind': 'wants_id'}), ('gdpr_resume', {}), ('gdpr_done', {})):
+            text, failed = mcp_server.call(name, dict(given, ref=ref))
+            self.assertFalse(failed, name + text)
+
+    def test_gmail_raw_and_questions_file(self):
+        import base64
+        file = storage.home() / 'q.txt'
+        file.write_text('Was $(id) `x` taken?\n\nWhen?\n', encoding='utf-8')
+        ref = self.start('Ireland', 'strava', 'breach', '--questions-file', str(file))
+        note = base64.urlsafe_b64decode(self.run_cli('show', ref, '--raw')).decode()
+        self.assertIn('To: dpo@strava.com', note)
+        self.assertIn(ref, note)
+        self.assertIn('1. Was $(id) `x` taken?', self.request(ref)['letters'][0]['body'])
+        self.run_cli('sent', ref)
+        self.run_cli('show', ref, '--raw', code=1)
+
+    def test_reader_that_stops_early_keeps_the_record(self):
+        self.start('Ireland', 'strava')
+        script = Path(__file__).resolve().parent.parent / 'gdpr_chaser.py'
+        ours, theirs = os.pipe()
+        os.close(ours)
+        done = subprocess.run([sys.executable, str(script), 'ask', 'spotify', '--kind', 'access'], stdout=theirs, stderr=subprocess.PIPE)
+        os.close(theirs)
+        self.assertEqual((done.returncode, done.stderr), (0, b''))
+        self.assertEqual(len(storage.load()['requests']), 2)
+
+    def test_not_notified_asks_why(self):
+        body = self.request(self.start('Ireland', 'spotify', 'breach', '--not-notified'))['letters'][0]['body']
+        self.assertIn('Article 34(3)', body)
+        self.run_cli('ask', 'criteo', '--not-notified', '--told', 'affected', code=1)
+
+
+class LostNotice(Base):
+    def test_claims_nothing(self):
+        body = self.request(self.start('Ireland', 'strava', 'breach', '--notice-lost'))['letters'][0]['body']
+        self.assertIn('I cannot find a notice from you', body)
+        self.assertNotIn('You told me', body)
+        self.assertNotIn('but not from you', body)
+        self.run_cli('ask', 'criteo', '--notice-lost', '--told', 'affected', code=1)
+
+
+class Replies(unittest.TestCase):
+    def test_guesses(self):
+        for text, kind in {
+            'We have received your request and will respond within one month.': 'acknowledged',
+            'Due to complexity we are extending the deadline by two further months.': 'extension',
+            'Please provide a copy of your passport so we can proceed.': 'wants_id',
+            'We do not hold any personal data about you.': 'no_data',
+            'Please submit your request via our privacy portal.': 'use_form',
+            'We are unable to comply with your request.': 'refused',
+            'An administrative fee of EUR 20 applies.': 'fee',
+            'Please find attached a copy of your data.': 'answered',
+            'Hello there.': '',
+        }.items():
+            self.assertEqual(replies.guess(text), kind, text)
+
+    def test_the_quoted_letter_is_not_read(self):
+        self.assertEqual(replies.guess('We have received your email.\n\nOn 4 Jan 2027, Alex Example wrote:\nmanifestly unfounded'), 'acknowledged')
+
+
+class Assistant(Base):
+    def test_mcp(self):
+        listed = mcp_server.handle({'id': 1, 'method': 'tools/list'})['result']['tools']
+        self.assertFalse([t for t in listed if 'send' in t['name'].split('_')])
+        text, failed = mcp_server.call('gdpr_setup', {'name': 'Alex Example', 'email': 'alex@example.com', 'country': 'France'})
+        self.assertFalse(failed, text)
+        self.assertIn('CNIL', text)
+        self.assertTrue(mcp_server.call('gdpr_ask', {'company': '--again', 'kind': 'access'})[1])
+        self.assertFalse(mcp_server.call('gdpr_ask', {'company': 'spotify', 'kind': 'access'})[1])
+        self.assertIsNone(mcp_server.handle({'method': 'notifications/initialized'}))
+
+    def test_brokers_only_draft_when_told(self):
+        self.run_cli('setup', '--name', 'A B', '--email', 'a@example.com', '--country', 'UK', '--other', '')
+        self.run_cli('brokers')
+        self.assertEqual(storage.load()['requests'], {})
+        self.run_cli('brokers', '--write')
+        self.assertEqual(len(storage.load()['requests']), 10)
+
+
+if __name__ == '__main__':
+    unittest.main()

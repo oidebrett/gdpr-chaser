@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+build/
+dist/
+*.egg-info/
+.DS_Store
+# Never commit your own records
+state.json
+state.bak
+outbox/

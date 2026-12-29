@@ -1,0 +1,289 @@
+{
+ "about": "Major companies. An entry adds to, or with \"replace\" takes the place of, the entry with the same key in companies.json. Entries with \"major\": false are smaller companies whose contact was read on their own pages.",
+ "companies": {
+  "airbnb": {},
+  "booking-com": {
+   "also": [
+    "Booking"
+   ]
+  },
+  "ryanair": {},
+  "easyjet": {},
+  "discord": {},
+  "reddit": {},
+  "pinterest": {},
+  "spotify": {},
+  "netflix": {},
+  "disney": {},
+  "bolt": {},
+  "revolut-com": {},
+  "klarna": {},
+  "stripe": {},
+  "adobe": {},
+  "dropbox": {},
+  "openai-ireland-limited": {},
+  "zoom": {},
+  "facebook": {
+   "also": [
+    "Meta"
+   ]
+  },
+  "instagram": {},
+  "whatsapp": {},
+  "tiktok": {},
+  "linkedin": {},
+  "twitter": {
+   "also": [
+    "X",
+    "Twitter"
+   ]
+  },
+  "microsoft": {
+   "prefer": "form"
+  },
+  "google": {
+   "prefer": "form",
+   "name": "Google (Google Ireland Limited in the EEA, Google LLC in the UK)",
+   "also": [
+    "Google",
+    "Google LLC"
+   ],
+   "form": "https://support.google.com/policies/troubleshooter/7575787",
+   "checked": "2026-12-29",
+   "source": "https://policies.google.com/privacy"
+  },
+  "samsung": {},
+  "nintendo": {},
+  "shein": {},
+  "aliexpress": {},
+  "zalando": {},
+  "deliveroo": {},
+  "bumble": {},
+  "strava": {},
+  "fitbit": {},
+  "garmin": {},
+  "duolingo": {},
+  "experian-gb": {},
+  "equifax-gb": {},
+  "schufa": {},
+  "crif-at": {},
+  "crif-it": {},
+  "criteo": {
+   "form": "https://www.criteo.com/privacy/your-rights/",
+   "checked": "2026-12-29",
+   "source": "https://www.criteo.com/privacy/"
+  },
+  "liveramp-gb": {},
+  "liveramp-fr": {},
+  "acxiom": {},
+  "acxiom-gb": {},
+  "oracle": {},
+  "id5": {},
+  "taboola": {},
+  "outbrain": {},
+  "quantcast": {},
+  "adform": {},
+  "thetradedesk": {},
+  "zeotap": {},
+  "lotame": {},
+  "clearview-ai": {},
+  "sky-gb": {},
+  "sky-ie": {},
+  "virgin-media": {},
+  "uber": {},
+  "amazon-de": {
+   "also": [
+    "Amazon"
+   ]
+  },
+  "amazon-es": {
+   "also": [
+    "Amazon"
+   ]
+  },
+  "amazon-fr": {
+   "also": [
+    "Amazon"
+   ]
+  },
+  "amazon-gb": {
+   "also": [
+    "Amazon"
+   ]
+  },
+  "amazon-it": {
+   "also": [
+    "Amazon"
+   ]
+  },
+  "amazon-eu": {
+   "replace": true,
+   "name": "Amazon Europe Core SARL",
+   "email": "eu-privacy@amazon.de",
+   "web": "https://www.amazon.de/",
+   "countries": [
+    "all"
+   ],
+   "also": [
+    "Amazon"
+   ],
+   "checked": "2026-12-25",
+   "source": "https://github.com/datenanfragen/data (the EU address; amazon-gb, amazon-fr and others have their own)"
+  },
+  "apple": {
+   "replace": true,
+   "name": "Apple Distribution International Ltd.",
+   "form": "https://privacy.apple.com",
+   "web": "https://www.apple.com/",
+   "prefer": "form",
+   "also": [
+    "Apple",
+    "iCloud",
+    "App Store"
+   ],
+   "countries": [
+    "all"
+   ],
+   "checked": "2026-12-28",
+   "source": "https://www.apple.com/legal/privacy/contact/"
+  },
+  "experian-ie": {
+   "replace": true,
+   "name": "Experian Ireland",
+   "form": "https://bi.experian.ie/dsar/dsar_web.aspx",
+   "web": "https://www.experian.ie/",
+   "prefer": "form",
+   "also": [
+    "Experian"
+   ],
+   "countries": [
+    "ie"
+   ],
+   "types": [
+    "credit agency"
+   ],
+   "checked": "2026-12-29",
+   "source": "https://experian.ie/legal/data-subject-acess-request/index"
+  },
+  "temu": {
+   "replace": true,
+   "name": "Temu",
+   "form": "https://www.temu.com/data_protection_officer_webform.html",
+   "web": "https://www.temu.com",
+   "prefer": "form",
+   "countries": [
+    "all"
+   ],
+   "checked": "2026-11-27",
+   "source": "https://www.temu.com/privacy-and-cookie-policy.html",
+   "also": [
+    "Temu"
+   ]
+  },
+  "telegram": {
+   "replace": true,
+   "name": "Telegram",
+   "form": "https://edpo.com/telegram-gdpr-data-request/",
+   "web": "https://telegram.org",
+   "prefer": "form",
+   "countries": [
+    "all"
+   ],
+   "checked": "2026-11-27",
+   "source": "https://telegram.org/privacy",
+   "also": [
+    "Telegram"
+   ]
+  },
+  "tinder": {
+   "replace": true,
+   "name": "Tinder",
+   "form": "https://www.help.tinder.com/hc/en-us/requests/new?ticket_form_id=360000234472",
+   "web": "https://tinder.com",
+   "prefer": "form",
+   "countries": [
+    "all"
+   ],
+   "checked": "2026-11-27",
+   "source": "https://policies.tinder.com/privacy/intl/en/",
+   "also": [
+    "Tinder"
+   ]
+  },
+  "snapchat": {
+   "replace": true,
+   "name": "Snapchat",
+   "form": "https://help.snapchat.com/hc/requests/new",
+   "web": "https://www.snapchat.com",
+   "prefer": "form",
+   "countries": [
+    "all"
+   ],
+   "checked": "2026-11-27",
+   "source": "https://values.snap.com/privacy/privacy-policy",
+   "also": [
+    "Snapchat"
+   ]
+  },
+  "ebay": {
+   "replace": true,
+   "name": "eBay",
+   "form": "https://www.ebayinc.com/company/privacy-center/privacy-contact/",
+   "web": "https://www.ebay.com",
+   "prefer": "form",
+   "countries": [
+    "all"
+   ],
+   "checked": "2026-11-27",
+   "source": "https://www.ebayinc.com/company/privacy-center/privacy-contact/",
+   "also": [
+    "eBay"
+   ]
+  },
+  "paypal": {
+   "replace": true,
+   "name": "PayPal",
+   "form": "https://www.paypal.com/smarthelp/contact-us/privacy",
+   "web": "https://www.paypal.com",
+   "prefer": "form",
+   "countries": [
+    "all"
+   ],
+   "checked": "2026-11-27",
+   "source": "https://www.paypal.com/us/legalhub/paypal/privacy-full",
+   "also": [
+    "PayPal"
+   ]
+  },
+  "steam": {
+   "replace": true,
+   "name": "Steam (Valve)",
+   "form": "https://help.steampowered.com/wizard/HelpAccountDataQuestion",
+   "web": "https://store.steampowered.com",
+   "prefer": "form",
+   "countries": [
+    "all"
+   ],
+   "checked": "2026-11-27",
+   "source": "https://store.steampowered.com/privacy_agreement/",
+   "also": [
+    "Steam"
+   ]
+  },
+  "ticketmaster": {
+   "replace": true,
+   "name": "Ticketmaster",
+   "form": "https://privacyportal.onetrust.com/webform/ba6f9c5b-dda5-43bd-bac4-4e06afccd928/a912475c-660e-40a7-b320-844ea439062a",
+   "web": "https://www.ticketmaster.com",
+   "prefer": "form",
+   "countries": [
+    "all"
+   ],
+   "checked": "2026-11-27",
+   "source": "https://privacy.ticketmaster.com/privacy-policy",
+   "also": [
+    "Ticketmaster"
+   ]
+  }
+ }
+}

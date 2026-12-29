@@ -1,0 +1,496 @@
+{
+ "countries": {
+  "at": {
+   "country": "Austria",
+   "name": "Österreichische Datenschutzbehörde",
+   "web": "https://www.dsb.gv.at/",
+   "email": "dsb@dsb.gv.at",
+   "phone": "+43 1 52 152-0",
+   "note": "The EDPB notes that competence is split in some cases; check the authority's site.",
+   "checked": "2026-12-29",
+   "source": "https://www.edpb.europa.eu/about-edpb/about-edpb/members_en"
+  },
+  "be": {
+   "country": "Belgium",
+   "name": "Autorité de la protection des données / Gegevensbeschermingsautoriteit (APD-GBA)",
+   "web": "https://www.autoriteprotectiondonnees.be",
+   "email": "contact@apd-gba.be",
+   "phone": "+32 2 274 48 00",
+   "complaint": "https://www.dataprotectionauthority.be/citizen/actions/lodge-a-complaint",
+   "note": "The EDPB notes that competence is split in some cases; check the authority's site.",
+   "checked": "2026-12-29",
+   "source": "https://www.edpb.europa.eu/about-edpb/about-edpb/members_en"
+  },
+  "bg": {
+   "country": "Bulgaria",
+   "name": "Commission for Personal Data Protection",
+   "web": "https://www.cpdp.bg/",
+   "email": "kzld@cpdp.bg",
+   "phone": "+359 2 915 3580",
+   "checked": "2026-12-29",
+   "source": "https://www.edpb.europa.eu/about-edpb/about-edpb/members_en"
+  },
+  "hr": {
+   "country": "Croatia",
+   "name": "Agencija za zaštitu osobnih podataka (AZOP)",
+   "web": "https://azop.hr/",
+   "email": "azop@azop.hr",
+   "phone": "+385 1 4609 000",
+   "complaint": "https://azop.hr/zahtjev-za-utvrdivanje-povrede-prava/",
+   "checked": "2026-12-29",
+   "source": "https://www.edpb.europa.eu/about-edpb/about-edpb/members_en"
+  },
+  "cy": {
+   "country": "Cyprus",
+   "name": "Office of the Commissioner for Personal Data Protection",
+   "web": "https://www.dataprotection.gov.cy/",
+   "email": "commissioner@dataprotection.gov.cy",
+   "phone": "+357 22 818 456",
+   "checked": "2026-12-29",
+   "source": "https://www.edpb.europa.eu/about-edpb/about-edpb/members_en"
+  },
+  "cz": {
+   "country": "Czechia",
+   "name": "Úřad pro ochranu osobních údajů",
+   "web": "https://uoou.gov.cz/",
+   "email": "posta@uoou.gov.cz",
+   "phone": "+420 234 665 111",
+   "checked": "2026-12-29",
+   "source": "https://www.edpb.europa.eu/about-edpb/about-edpb/members_en"
+  },
+  "dk": {
+   "country": "Denmark",
+   "name": "Datatilsynet",
+   "web": "https://www.datatilsynet.dk/",
+   "email": "dt@datatilsynet.dk",
+   "phone": "+45 33 1932 00",
+   "checked": "2026-12-29",
+   "source": "https://www.edpb.europa.eu/about-edpb/about-edpb/members_en"
+  },
+  "ee": {
+   "country": "Estonia",
+   "name": "Andmekaitse Inspektsioon",
+   "web": "https://www.aki.ee/",
+   "email": "info@aki.ee",
+   "phone": "+372 6828 712",
+   "checked": "2026-12-29",
+   "source": "https://www.edpb.europa.eu/about-edpb/about-edpb/members_en"
+  },
+  "fi": {
+   "country": "Finland",
+   "name": "Office of the Data Protection Ombudsman",
+   "web": "https://tietosuoja.fi/en/",
+   "email": "tietosuoja@om.fi",
+   "phone": "+358 29 56 66700",
+   "complaint": "https://tietosuoja.fi/ilmoitus-tietosuojavaltuutetulle",
+   "checked": "2026-12-29",
+   "source": "https://www.edpb.europa.eu/about-edpb/about-edpb/members_en"
+  },
+  "fr": {
+   "country": "France",
+   "name": "Commission Nationale de l'Informatique et des Libertés (CNIL)",
+   "web": "https://www.cnil.fr/",
+   "phone": "+33 1 53 73 22 22",
+   "complaint": "https://www.cnil.fr/fr/plaintes",
+   "checked": "2026-12-29",
+   "source": "https://www.edpb.europa.eu/about-edpb/about-edpb/members_en"
+  },
+  "de": {
+   "country": "Germany",
+   "name": "Die Bundesbeauftragte für den Datenschutz und die Informationsfreiheit (BfDI)",
+   "web": "https://www.bfdi.bund.de/",
+   "email": "poststelle@bfdi.bund.de",
+   "phone": "+49 228 997799 0",
+   "complaint": "https://formulare.bfdi.bund.de/lip/action/invoke.do?id=BfDIBeschwerde",
+   "note": "For most private companies the authority of the Land is the right one. BfDI covers telecoms, postal services and federal bodies. Set yours with setup --land.",
+   "checked": "2026-12-29",
+   "source": "https://www.edpb.europa.eu/about-edpb/about-edpb/members_en"
+  },
+  "gr": {
+   "country": "Greece",
+   "name": "Hellenic Data Protection Authority",
+   "web": "https://www.dpa.gr/",
+   "email": "contact@dpa.gr",
+   "phone": "+30 210 6475 600",
+   "checked": "2026-12-29",
+   "source": "https://www.edpb.europa.eu/about-edpb/about-edpb/members_en"
+  },
+  "hu": {
+   "country": "Hungary",
+   "name": "Nemzeti Adatvédelmi és Információszabadság Hatóság (NAIH)",
+   "web": "https://www.naih.hu/",
+   "email": "privacy@naih.hu",
+   "phone": "+36 1 3911 400",
+   "checked": "2026-12-29",
+   "source": "https://www.edpb.europa.eu/about-edpb/about-edpb/members_en"
+  },
+  "is": {
+   "country": "Iceland",
+   "name": "Persónuvernd",
+   "web": "https://www.personuvernd.is",
+   "email": "postur@dpa.is",
+   "phone": "+354 510 9600",
+   "checked": "2026-12-29",
+   "source": "https://www.edpb.europa.eu/about-edpb/about-edpb/members_en"
+  },
+  "ie": {
+   "country": "Ireland",
+   "name": "Data Protection Commission",
+   "web": "https://www.dataprotection.ie/",
+   "complaint": "https://forms.dataprotection.ie/access-request-related-concern",
+   "note": "The DPC asks you to raise the matter with the company in writing first and to include your request, any reminders and the reply. It takes complaints through its online form.",
+   "checked": "2026-12-29",
+   "source": "https://www.edpb.europa.eu/about-edpb/about-edpb/members_en"
+  },
+  "it": {
+   "country": "Italy",
+   "name": "Garante per la protezione dei dati personali",
+   "web": "https://www.garanteprivacy.it/",
+   "phone": "+39 06 69677 1",
+   "checked": "2026-12-29",
+   "source": "https://www.edpb.europa.eu/about-edpb/about-edpb/members_en"
+  },
+  "lv": {
+   "country": "Latvia",
+   "name": "Datu valsts inspekcija",
+   "web": "https://www.dvi.gov.lv/",
+   "email": "pasts@dvi.gov.lv",
+   "phone": "+371 6722 3131",
+   "checked": "2026-12-29",
+   "source": "https://www.edpb.europa.eu/about-edpb/about-edpb/members_en"
+  },
+  "li": {
+   "country": "Liechtenstein",
+   "name": "Datenschutzstelle",
+   "web": "https://www.datenschutzstelle.li",
+   "email": "info.dss@llv.li",
+   "phone": "+423 236 6090",
+   "checked": "2026-12-29",
+   "source": "https://www.edpb.europa.eu/about-edpb/about-edpb/members_en"
+  },
+  "lt": {
+   "country": "Lithuania",
+   "name": "State Data Protection Inspectorate",
+   "web": "https://vdai.lrv.lt/",
+   "email": "ada@ada.lt",
+   "phone": "+370 5 271 2804",
+   "checked": "2026-12-29",
+   "source": "https://www.edpb.europa.eu/about-edpb/about-edpb/members_en"
+  },
+  "lu": {
+   "country": "Luxembourg",
+   "name": "Commission Nationale pour la Protection des Données",
+   "web": "https://cnpd.public.lu/",
+   "email": "info@cnpd.lu",
+   "phone": "+352 2610 60 1",
+   "complaint": "https://cnpd.public.lu/en/particuliers/faire-valoir/formulaire-plainte.html",
+   "checked": "2026-12-29",
+   "source": "https://www.edpb.europa.eu/about-edpb/about-edpb/members_en"
+  },
+  "mt": {
+   "country": "Malta",
+   "name": "Office of the Information and Data Protection Commissioner",
+   "web": "https://idpc.org.mt/",
+   "email": "idpc.info@idpc.org.mt",
+   "phone": "+356 2328 7100",
+   "complaint": "https://register.idpc.org.mt/report-breach/complaint/",
+   "checked": "2026-12-29",
+   "source": "https://www.edpb.europa.eu/about-edpb/about-edpb/members_en"
+  },
+  "nl": {
+   "country": "Netherlands",
+   "name": "Autoriteit Persoonsgegevens",
+   "web": "https://autoriteitpersoonsgegevens.nl/",
+   "phone": "+31 70 888 8500",
+   "checked": "2026-12-29",
+   "source": "https://www.edpb.europa.eu/about-edpb/about-edpb/members_en"
+  },
+  "no": {
+   "country": "Norway",
+   "name": "Datatilsynet",
+   "web": "https://www.datatilsynet.no",
+   "email": "postkasse@datatilsynet.no",
+   "phone": "+47 22 39 69 00",
+   "checked": "2026-12-29",
+   "source": "https://www.edpb.europa.eu/about-edpb/about-edpb/members_en"
+  },
+  "pl": {
+   "country": "Poland",
+   "name": "Urząd Ochrony Danych Osobowych (UODO)",
+   "web": "https://uodo.gov.pl/",
+   "email": "kancelaria@uodo.gov.pl",
+   "phone": "+48 22 531 03 00",
+   "checked": "2026-12-29",
+   "source": "https://www.edpb.europa.eu/about-edpb/about-edpb/members_en"
+  },
+  "pt": {
+   "country": "Portugal",
+   "name": "Comissão Nacional de Proteção de Dados",
+   "web": "https://www.cnpd.pt/",
+   "email": "geral@cnpd.pt",
+   "phone": "+351 21 392 84 00",
+   "checked": "2026-12-29",
+   "source": "https://www.edpb.europa.eu/about-edpb/about-edpb/members_en"
+  },
+  "ro": {
+   "country": "Romania",
+   "name": "National Supervisory Authority for Personal Data Processing (ANSPDCP)",
+   "web": "https://www.dataprotection.ro/",
+   "email": "anspdcp@dataprotection.ro",
+   "phone": "+40 31 805 9211",
+   "complaint": "https://www.dataprotection.ro/index.jsp?page=Plangeri_pagina_principala",
+   "checked": "2026-12-29",
+   "source": "https://www.edpb.europa.eu/about-edpb/about-edpb/members_en"
+  },
+  "sk": {
+   "country": "Slovakia",
+   "name": "Úrad na ochranu osobných údajov Slovenskej republiky",
+   "web": "https://dataprotection.gov.sk/",
+   "email": "statny.dozor@pdp.gov.sk",
+   "phone": "+421 2 32 31 32 14",
+   "checked": "2026-12-29",
+   "source": "https://www.edpb.europa.eu/about-edpb/about-edpb/members_en"
+  },
+  "si": {
+   "country": "Slovenia",
+   "name": "Information Commissioner of the Republic of Slovenia",
+   "web": "https://www.ip-rs.si/",
+   "email": "gp.ip@ip-rs.si",
+   "phone": "+386 1 230 9730",
+   "checked": "2026-12-29",
+   "source": "https://www.edpb.europa.eu/about-edpb/about-edpb/members_en"
+  },
+  "es": {
+   "country": "Spain",
+   "name": "Agencia Española de Protección de Datos (AEPD)",
+   "web": "https://www.aepd.es/",
+   "phone": "900 293 183",
+   "complaint": "https://sedeagpd.gob.es/sede-electronica-web/vistas/infoSede/tramitesCiudadano.jsf",
+   "checked": "2026-12-29",
+   "source": "https://www.edpb.europa.eu/about-edpb/about-edpb/members_en"
+  },
+  "se": {
+   "country": "Sweden",
+   "name": "Integritetsskyddsmyndigheten (IMY)",
+   "web": "https://www.imy.se/",
+   "email": "imy@imy.se",
+   "phone": "+46 8 657 6100",
+   "checked": "2026-12-29",
+   "source": "https://www.edpb.europa.eu/about-edpb/about-edpb/members_en"
+  },
+  "gb": {
+   "country": "United Kingdom",
+   "name": "Information Commission (ICO, formerly the Information Commissioner's Office)",
+   "web": "https://ico.org.uk/",
+   "complaint": "https://ico.org.uk/make-a-complaint/data-protection-complaints/data-protection-complaints/",
+   "note": "Complain to the company first and keep a copy: the ICO form asks for it. The ICO asks for complaints within three months of your last meaningful contact with the company.",
+   "checked": "2026-12-29",
+   "source": "https://ico.org.uk/make-a-complaint/data-protection-complaints/data-protection-complaints/"
+  }
+ },
+ "germany": {
+  "bw": {
+   "land": "Baden-Württemberg",
+   "name": "Der Landesbeauftragte für den Datenschutz und die Informationsfreiheit Baden-Württemberg",
+   "web": "https://www.baden-wuerttemberg.datenschutz.de/",
+   "email": "poststelle@lfdi.bwl.de",
+   "phone": "+49 711 6155410",
+   "complaint": "https://www.service-bw.de/onlineantraege/onlineantrag?processInstanceId=994719535",
+   "also": [
+    "baden-wuerttemberg"
+   ],
+   "checked": "2026-12-25 (list date)",
+   "source": "https://github.com/datenanfragen/data",
+   "note": "Covers private companies in this Land. Telecoms and postal providers go to the BfDI: https://www.bfdi.bund.de/"
+  },
+  "by": {
+   "land": "Bayern",
+   "name": "Bayerisches Landesamt für Datenschutzaufsicht (BayLDA)",
+   "web": "https://www.lda.bayern.de/de/index.html",
+   "email": "poststelle@lda.bayern.de",
+   "phone": "+49 981 1800930",
+   "complaint": "https://www.lda.bayern.de/de/beschwerde.html",
+   "also": [
+    "bavaria"
+   ],
+   "checked": "2026-12-25 (list date)",
+   "source": "https://github.com/datenanfragen/data",
+   "note": "Covers private companies in this Land. Telecoms and postal providers go to the BfDI: https://www.bfdi.bund.de/"
+  },
+  "be": {
+   "land": "Berlin",
+   "name": "Berliner Beauftragte für Datenschutz und Informationsfreiheit",
+   "web": "https://www.datenschutz-berlin.de",
+   "email": "mailbox@datenschutz-berlin.de",
+   "phone": "+49 30 138890",
+   "complaint": "https://kontakt.datenschutz-berlin.de/",
+   "checked": "2026-12-25 (list date)",
+   "source": "https://github.com/datenanfragen/data",
+   "note": "Covers private companies in this Land. Telecoms and postal providers go to the BfDI: https://www.bfdi.bund.de/"
+  },
+  "bb": {
+   "land": "Brandenburg",
+   "name": "Die Landesbeauftragte für den Datenschutz und für das Recht auf Akteneinsicht Brandenburg",
+   "web": "https://www.lda.brandenburg.de",
+   "email": "poststelle@lda.brandenburg.de",
+   "phone": "+49 33203 3560",
+   "complaint": "https://www.lda.brandenburg.de/lda/de/service/formulare-und-musterschreiben/beschwerdeformular/",
+   "checked": "2026-12-25 (list date)",
+   "source": "https://github.com/datenanfragen/data",
+   "note": "Covers private companies in this Land. Telecoms and postal providers go to the BfDI: https://www.bfdi.bund.de/"
+  },
+  "hb": {
+   "land": "Bremen",
+   "name": "Die Landesbeauftragte für Datenschutz und Informationsfreiheit Bremen",
+   "web": "https://www.datenschutz.bremen.de/",
+   "email": "office@datenschutz.bremen.de",
+   "phone": "+49 421 3612010",
+   "complaint": "https://www.datenschutz.bremen.de/wir-ueber-uns/online-meldungen/beschwerdeformular-15253",
+   "checked": "2026-12-25 (list date)",
+   "source": "https://github.com/datenanfragen/data",
+   "note": "Covers private companies in this Land. Telecoms and postal providers go to the BfDI: https://www.bfdi.bund.de/"
+  },
+  "hh": {
+   "land": "Hamburg",
+   "name": "Der Hamburgische Beauftragte für Datenschutz und Informationsfreiheit",
+   "web": "https://datenschutz-hamburg.de/",
+   "email": "mailbox@datenschutz.hamburg.de",
+   "phone": "+49 40 428544040",
+   "complaint": "https://datenschutz-hamburg.de/beschwerde/",
+   "checked": "2026-12-25 (list date)",
+   "source": "https://github.com/datenanfragen/data",
+   "note": "Covers private companies in this Land. Telecoms and postal providers go to the BfDI: https://www.bfdi.bund.de/"
+  },
+  "he": {
+   "land": "Hessen",
+   "name": "Der Hessische Beauftragte für Datenschutz und Informationsfreiheit",
+   "web": "https://datenschutz.hessen.de/",
+   "email": "poststelle@datenschutz.hessen.de",
+   "phone": "+49 611 14080",
+   "complaint": "https://datenschutz.hessen.de/service/beschwerde-uebermitteln",
+   "also": [
+    "hesse"
+   ],
+   "checked": "2026-12-25 (list date)",
+   "source": "https://github.com/datenanfragen/data",
+   "note": "Covers private companies in this Land. Telecoms and postal providers go to the BfDI: https://www.bfdi.bund.de/"
+  },
+  "mv": {
+   "land": "Mecklenburg-Vorpommern",
+   "name": "Der Landesbeauftragte für Datenschutz und Informationsfreiheit Mecklenburg-Vorpommern",
+   "web": "https://www.datenschutz-mv.de/",
+   "email": "info@datenschutz-mv.de",
+   "phone": "+49 385 594940",
+   "complaint": "https://www.datenschutz-mv.de/kontakt/online-beschwerdeformular-mitteilung-ueber-einen-datenschutzverstoss/",
+   "checked": "2026-12-25 (list date)",
+   "source": "https://github.com/datenanfragen/data",
+   "note": "Covers private companies in this Land. Telecoms and postal providers go to the BfDI: https://www.bfdi.bund.de/"
+  },
+  "ni": {
+   "land": "Niedersachsen",
+   "name": "Der Landesbeauftragte für den Datenschutz Niedersachsen",
+   "web": "https://lfd.niedersachsen.de/startseite/",
+   "email": "poststelle@lfd.niedersachsen.de",
+   "phone": "+49 511 1204500",
+   "complaint": "https://www.navo.niedersachsen.de/navo2/portal/csend/8915/fileget/dsbeschwerdeformular.html",
+   "also": [
+    "lower saxony"
+   ],
+   "checked": "2026-12-25 (list date)",
+   "source": "https://github.com/datenanfragen/data",
+   "note": "Covers private companies in this Land. Telecoms and postal providers go to the BfDI: https://www.bfdi.bund.de/"
+  },
+  "nw": {
+   "land": "Nordrhein-Westfalen",
+   "name": "Landesbeauftragte für Datenschutz und Informationsfreiheit Nordrhein-Westfalen",
+   "web": "https://www.ldi.nrw.de/",
+   "email": "poststelle@ldi.nrw.de",
+   "phone": "+49 211 384240",
+   "also": [
+    "nrw",
+    "north rhine-westphalia"
+   ],
+   "checked": "2026-12-25 (list date)",
+   "source": "https://github.com/datenanfragen/data",
+   "note": "Covers private companies in this Land. Telecoms and postal providers go to the BfDI: https://www.bfdi.bund.de/"
+  },
+  "rp": {
+   "land": "Rheinland-Pfalz",
+   "name": "Der Landesbeauftragte für den Datenschutz und die Informationsfreiheit Rheinland-Pfalz",
+   "web": "https://www.datenschutz.rlp.de",
+   "email": "poststelle@datenschutz.rlp.de",
+   "phone": "+49 6131 89200",
+   "complaint": "https://www.datenschutz.rlp.de/de/themenfelder-themen/online-services/beschwerdeformular/",
+   "also": [
+    "rhineland-palatinate"
+   ],
+   "checked": "2026-12-25 (list date)",
+   "source": "https://github.com/datenanfragen/data",
+   "note": "Covers private companies in this Land. Telecoms and postal providers go to the BfDI: https://www.bfdi.bund.de/"
+  },
+  "sl": {
+   "land": "Saarland",
+   "name": "Unabhängiges Datenschutzzentrum Saarland",
+   "web": "https://datenschutz.saarland.de/",
+   "email": "poststelle@datenschutz.saarland.de",
+   "phone": "+49 681 947810",
+   "complaint": "https://www.datenschutz.saarland.de/online-dienste/beschwerdeformular",
+   "checked": "2026-12-25 (list date)",
+   "source": "https://github.com/datenanfragen/data",
+   "note": "Covers private companies in this Land. Telecoms and postal providers go to the BfDI: https://www.bfdi.bund.de/"
+  },
+  "sn": {
+   "land": "Sachsen",
+   "name": "Sächsische Datenschutz- und Transparenzbeauftragte",
+   "web": "https://www.datenschutz.sachsen.de",
+   "email": "post@sdtb.sachsen.de",
+   "phone": "+49 351 85471101",
+   "complaint": "https://formulare.datenschutz.sachsen.de/form/provide/53/",
+   "also": [
+    "saxony"
+   ],
+   "checked": "2026-12-25 (list date)",
+   "source": "https://github.com/datenanfragen/data",
+   "note": "Covers private companies in this Land. Telecoms and postal providers go to the BfDI: https://www.bfdi.bund.de/"
+  },
+  "st": {
+   "land": "Sachsen-Anhalt",
+   "name": "Landesbeauftragter für den Datenschutz Sachsen-Anhalt",
+   "web": "https://datenschutz.sachsen-anhalt.de",
+   "email": "poststelle@lfd.sachsen-anhalt.de",
+   "phone": "+49 391 818030",
+   "complaint": "https://datenschutz.sachsen-anhalt.de/service/online-formulare/beschwerde-anfrage",
+   "also": [
+    "saxony-anhalt"
+   ],
+   "checked": "2026-12-25 (list date)",
+   "source": "https://github.com/datenanfragen/data",
+   "note": "Covers private companies in this Land. Telecoms and postal providers go to the BfDI: https://www.bfdi.bund.de/"
+  },
+  "sh": {
+   "land": "Schleswig-Holstein",
+   "name": "Unabhängiges Landeszentrum für Datenschutz Schleswig-Holstein",
+   "web": "https://www.datenschutzzentrum.de/",
+   "email": "mail@datenschutzzentrum.de",
+   "phone": "+49 431 9881200",
+   "complaint": "https://www.datenschutzzentrum.de/formular/beschwerde.php",
+   "checked": "2026-12-25 (list date)",
+   "source": "https://github.com/datenanfragen/data",
+   "note": "Covers private companies in this Land. Telecoms and postal providers go to the BfDI: https://www.bfdi.bund.de/"
+  },
+  "th": {
+   "land": "Thüringen",
+   "name": "Thüringer Landesbeauftragter für den Datenschutz und die Informationsfreiheit",
+   "web": "https://www.tlfdi.de",
+   "email": "poststelle@datenschutz.thueringen.de",
+   "phone": "+49 361 573112900",
+   "also": [
+    "thuringia",
+    "thueringen"
+   ],
+   "checked": "2026-12-25 (list date)",
+   "source": "https://github.com/datenanfragen/data",
+   "note": "Covers private companies in this Land. Telecoms and postal providers go to the BfDI: https://www.bfdi.bund.de/"
+  }
+ }
+}
