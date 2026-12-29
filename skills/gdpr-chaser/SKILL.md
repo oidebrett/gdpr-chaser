@@ -163,6 +163,8 @@ Answer in this order, and leave out empty parts:
 3. **Overdue:** how many days late, and the next step.
 4. **Closed since last time.**
 
+If the user asks for the dashboard, run `python3 gdpr_chaser.py dashboard`. In Hermes Desktop, point them to **GDPR Chaser** in the sidebar. Elsewhere, give them the link it prints. The jobs figure is an estimate of work, not people hired. Never suggest a request in order to raise it.
+
 State only what the record or the mailbox shows. If a letter is not in sent mail, say it has not been sent.
 
 ## Pitfalls

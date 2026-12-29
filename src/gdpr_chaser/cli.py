@@ -15,7 +15,7 @@ import tempfile
 from pathlib import Path
 from typing import Any, Iterator, Sequence
 
-from . import APP, SLUG, VERSION, authorities, clock, companies, errors, mail, pages, person, replies, storage, templates, tracker
+from . import APP, SLUG, VERSION, authorities, clock, companies, dashboard, errors, mail, pages, person, replies, storage, templates, tracker
 from .errors import Oops
 
 WARNING = 'Each letter gives the company your name and email address. Write only to companies you have a reason to ask.'
@@ -191,8 +191,9 @@ def do_page(state: dict, args: Any) -> None:
 
 
 def do_dashboard(state: dict, args: Any) -> None:
-    path, count = pages.dashboard_page(state)
-    print(str(count) + ' request' + ('s' if count != 1 else '') + ' tracked. Open the dashboard: ' + path.as_uri())
+    data = dashboard.snapshot(state, clock.today())
+    path = pages.dashboard_page(state)
+    print(json.dumps(data, ensure_ascii=False, indent=1) if args.json else dashboard.text(data) + '\nOpen the dashboard: ' + path.as_uri())
 
 
 def do_sent(state: dict, args: Any) -> None:
@@ -345,7 +346,7 @@ COMMANDS: list[tuple[str, str, Any, list[tuple[str, dict]]]] = [
         ('--sender-domain', dict(default='', help='breach: the domain the notice came from, for a scam check'))]),
     ('brokers', 'data brokers in Europe: list them, or draft the next ' + str(BATCH), do_brokers, [('--write', dict(action='store_true')), ('--kind', dict(choices=['access', 'erase', 'object'], default='access'))]),
     ('page', 'write the page you send letters from', do_page, []),
-    ('dashboard', 'a single page showing where every request stands and what is late', do_dashboard, []),
+    ('dashboard', 'where every request stands, and the human work the answers take', do_dashboard, [('--json', dict(action='store_true', help='the data, for another program'))]),
     ('sent', 'record letters you sent yourself; the deadline starts', do_sent, [('refs', dict(nargs='+', help='references, or "all" for the emails')), DATE]),
     ('send', 'send the waiting emails from your own mailbox', do_send, [('--yes', dict(action='store_true', help='do not ask first'))]),
     ('draft-gmail', 'create a Gmail draft for one waiting letter so you can review and send it yourself', do_draft_gmail, [REF, DATE]),
@@ -394,12 +395,14 @@ def run(argv: Sequence[str]) -> int:
         state = storage.load()
         next(action for name, _, action, _ in COMMANDS if name == args.command)(state, args)
         storage.save(state)
+        if args.command != 'dashboard' and pages.dashboard_file().exists():
+            pages.dashboard_page(state)  # an open dashboard stays current
     return 0
 
 
 MENU = [('Set up or change your details', 'setup'), ('I was in a data breach: ask what they hold and what was taken', 'ask {} --kind breach'), ('Ask a company what it holds on me', 'ask {} --kind access'),
         ('Have a company delete my data', 'ask {} --kind erase'), ('Major companies on the list', 'majors'), ('Data brokers in Europe', 'brokers'), ('Send the waiting letters (page)', 'page'),
-        ('I sent them: start the clock', 'sent all'), ('Where things stand', 'list'), ('A company answered', 'reply {}'), ('Chase the late ones', 'chase'), ('Write a complaint', 'complaint {}'), ('My data protection authority', 'authority')]
+        ('I sent them: start the clock', 'sent all'), ('Where things stand', 'list'), ('Dashboard', 'dashboard'), ('A company answered', 'reply {}'), ('Chase the late ones', 'chase'), ('Write a complaint', 'complaint {}'), ('My data protection authority', 'authority')]
 
 
 def menu() -> int:

@@ -19,4 +19,4 @@ gdpr-chaser = "gdpr_chaser.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-gdpr_chaser = ["data/*.json"]
+gdpr_chaser = ["data/*.json", "data/*.html"]
