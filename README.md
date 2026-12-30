@@ -83,7 +83,7 @@ An ID check is sometimes reasonable, and then the deadline can pause. If you giv
 
 `python3 gdpr_chaser.py dashboard` writes a local page with every request, its deadline and what it needs. Once it exists, every command keeps it up to date.
 
-It shows which stage each request is in, and whether it is moving, stuck on you or stuck on the company. Below that, it compares how long companies took: those furthest past the deadline, and those quickest to answer.
+Each request is a letter on a route, at the stage it has reached. Its bar fills as the company's time to answer runs out: green is moving, amber needs you, red is late. A frame goes from letter to letter while your agent is on watch, which means the tool has run in the last 8 days. If it has not, the page says so and nothing moves. Below that, it compares how long companies took: those furthest past the deadline, and those quickest to answer.
 
 The large figure is the human work your requests took companies in the last 12 months, as a share of a full-time job of 1,720 hours. It is an estimate of work, not a count of people hired. The hours per step are cautious assumptions, listed at the top of [dashboard.py](src/gdpr_chaser/dashboard.py). [Where they come from](docs/sources.md#the-jobs-estimate).
 
