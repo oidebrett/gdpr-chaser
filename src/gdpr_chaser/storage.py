@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import contextlib
+import datetime as dt
 import json
 import os
 import shutil
@@ -64,6 +65,12 @@ def save(state: State) -> None:
     if file.exists():
         shutil.copy2(file, file.with_suffix('.bak'))
     write_private(file, json.dumps(state, indent=1, ensure_ascii=False))
+
+
+def last_run() -> str | None:
+    """When the tool last ran. Every command saves the records, so their file time is the honest sign that someone is on watch."""
+    file = home() / 'state.json'
+    return dt.datetime.fromtimestamp(file.stat().st_mtime, dt.timezone.utc).isoformat(timespec='seconds') if file.exists() else None
 
 
 def backup() -> Path:

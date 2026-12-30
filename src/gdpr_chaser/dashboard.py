@@ -14,7 +14,7 @@ import math
 import statistics
 from typing import Any
 
-from . import clock, templates, tracker
+from . import clock, storage, templates, tracker
 
 SCHEMA = 1
 HOURS_PER_JOB = 1720    # one full-time year, the European Commission's fixed figure for Horizon 2020 staff costs
@@ -157,7 +157,7 @@ def snapshot(state: dict, day: dt.date) -> dict[str, Any]:
               for name, label in STAGES.items() for own in [[r for r in live if r['stage'] == name]]]
     events = [{'date': e['date'], 'company': r['company_name'], 'ref': r['ref'], 'text': e['text']} for r in requests for e in r['events']]
     return {
-        'schema': SCHEMA, 'date': day.isoformat(), 'updated': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'),
+        'schema': SCHEMA, 'date': day.isoformat(), 'updated': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'), 'last_run': storage.last_run(),
         'jobs': jobs(requests, day),
         'counts': {'total': len(rows), 'needs_you': sum(r['needs_you'] for r in rows), 'waiting': sum(r['status'] == 'waiting' for r in rows),
                    'late': sum(r['status'] == 'late' for r in rows), 'closed': sum(r['state'] == 'done' for r in rows),

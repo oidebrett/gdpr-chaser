@@ -50,7 +50,8 @@ def send_page(state: dict) -> tuple[Path, int]:
 
 def dashboard_page(state: dict) -> Path:
     """The dashboard as one local file, with its data inside. "<" is escaped so that no text in the data can end the script element."""
-    data = json.dumps(dashboard.snapshot(state, clock.today()), ensure_ascii=False).replace('<', '\\u003c')
+    found = dashboard.snapshot(state, clock.today())
+    data = json.dumps(dict(found, last_run=found['updated']), ensure_ascii=False).replace('<', '\\u003c')
     return storage.write_private(dashboard_file(), DASHBOARD.read_text(encoding='utf-8').replace('id="data">null<', 'id="data">' + data + '<', 1))
 
 

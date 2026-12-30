@@ -438,6 +438,19 @@ class Dashboard(Base):
         self.run_cli('drop', ref)
         self.assertEqual(sum(s['total'] for s in self.data()['stages']), 0)
 
+    def test_the_page_says_when_the_tool_last_ran(self):
+        self.assertIsNone(dashboard.snapshot(storage.load(), clock.today())['last_run'])
+        self.start()
+        os.utime(storage.home() / 'state.json', (1000000000, 1000000000))
+        self.assertEqual(dashboard.snapshot(storage.load(), clock.today())['last_run'], '2001-09-09T01:46:40+00:00')
+
+    def test_both_pages_draw_the_same_route(self):
+        root = Path(__file__).resolve().parent.parent
+        pages_ = [(root / f).read_text(encoding='utf-8') for f in ('desktop/plugin.js', 'src/gdpr_chaser/data/dashboard.html')]
+        for start, end in (('/* route */', '/* end route */'), ('// The route:', "// end of the route's logic")):
+            one, two = [t[t.index(start):t.index(end)] for t in pages_]
+            self.assertEqual(one, two)
+
     def test_questions_are_numbered_once(self):
         typed = ['1. 1. What was taken?', '2) When?', '- Who was told?', '(4) Any misuse?', '3.5 million users were hit. Was I?', '23 December: when was it found?', '5.']
         ref = self.start('Ireland', 'spotify', 'breach', *[w for q in typed for w in ('--question', q)])
