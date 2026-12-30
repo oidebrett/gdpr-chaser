@@ -6,6 +6,8 @@ You have the right to ask, and they have one month to answer. Most people never 
 
 Python only, no dependencies, no account. Your details and records stay on your computer.
 
+![The dashboard: an estimate of the human work the requests took, and seven letters on a route from To send to Closed, each with 30 days left to answer](docs/images/dashboard-route.jpg)
+
 ## What it does
 
 1. **Writes the request.** For a breach it asks up to 14 specific questions, each with the GDPR article it rests on, plus any of your own.
@@ -84,6 +86,10 @@ An ID check is sometimes reasonable, and then the deadline can pause. If you giv
 `python3 gdpr_chaser.py dashboard` writes a local page with every request, its deadline and what it needs. Once it exists, every command keeps it up to date.
 
 Each request is a letter on a route, at the stage it has reached. Its bar fills as the company's time to answer runs out: green is moving, amber needs you, red is late. A frame goes from letter to letter while your agent is on watch, which means the tool has run in the last 8 days. If it has not, the page says so and nothing moves. Below that, it compares how long companies took: those furthest past the deadline, and those quickest to answer.
+
+![The table of requests: company, status, next step, deadline and hours of work](docs/images/dashboard-requests.jpg)
+
+![Recent activity: when each company reported an incident, when each request was sent, and a confirmation of receipt](docs/images/dashboard-activity.jpg)
 
 The large figure is the human work your requests took companies in the last 12 months, as a share of a full-time job of 1,720 hours. It is an estimate of work, not a count of people hired. The hours per step are cautious assumptions, listed at the top of [dashboard.py](src/gdpr_chaser/dashboard.py). [Where they come from](docs/sources.md#the-jobs-estimate).
 
