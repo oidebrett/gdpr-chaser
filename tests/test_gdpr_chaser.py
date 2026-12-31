@@ -415,8 +415,11 @@ class Dashboard(Base):
         ref = self.start()
         self.assertEqual(self.at(), ('to_send', 'you'))
         self.run_cli('sent', ref)
-        self.run_cli('reply', ref, '--kind', 'acknowledged')  # a receipt is not a reply
         self.assertEqual(self.at(), ('asked', 'waiting'))
+        due = self.data()['requests'][0]['due']
+        self.run_cli('reply', ref, '--kind', 'acknowledged')  # progress to show, but not an answer
+        self.assertEqual(self.at(), ('receipt', 'waiting'))
+        self.assertEqual(self.data()['requests'][0]['due'], due)
         self.run_cli('reply', ref, '--kind', 'wants_id')
         self.assertEqual(self.at(), ('talking', 'you'))
         self.run_cli('drop-letter', ref)

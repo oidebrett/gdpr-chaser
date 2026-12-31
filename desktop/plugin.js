@@ -29,8 +29,8 @@ const CSS = `
 .gc-stop h3{font-size:12px;font-weight:500;line-height:1.3;min-height:2.6em;margin:0;color:var(--gc-soft)}
 .gc-stop b{display:block;font-size:22px;font-weight:650;line-height:1.3;font-variant-numeric:tabular-nums;color:var(--gc-soft)}
 .gc-has b,.gc-has h3{color:inherit}
-.gc-stop ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:8px;list-style:none;margin:8px 0 0;padding:0}
-.gc-letter{position:relative;overflow:hidden;min-width:0;padding:19px 10px 12px;border:1px solid var(--gc-line);border-radius:4px;background:var(--gc-paper);font-size:13px;line-height:1.35}
+.gc-stop ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;list-style:none;margin:8px 0 0;padding:0}
+.gc-letter{position:relative;overflow:hidden;min-width:0;padding:19px 6px 12px 8px;border:1px solid var(--gc-line);border-radius:4px;background:var(--gc-paper);font-size:13px;line-height:1.35}
 .gc-letter::before{content:'';position:absolute;inset:0 0 auto;height:14px;background:linear-gradient(to top right,transparent calc(50% - .6px),var(--gc-line) 50%,transparent calc(50% + .6px)) left/50% 100% no-repeat,linear-gradient(to top left,transparent calc(50% - .6px),var(--gc-line) 50%,transparent calc(50% + .6px)) right/50% 100% no-repeat}
 .gc-letter strong{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gc-letter small{display:block;font-size:12px;color:var(--gc-soft)}
@@ -48,7 +48,7 @@ const CSS = `
 @keyframes gc-flow{to{background-position:16px 0}}
 @keyframes gc-read{30%{transform:translateX(-100%)}80%,to{transform:translateX(100%)}}
 @keyframes gc-pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--gc-green) 55%,transparent)}70%,to{box-shadow:0 0 0 8px transparent}}
-@container (max-width:680px){
+@container (max-width:840px){
 .gc-track{grid-template-columns:1fr}
 .gc-stop{display:grid;grid-template-columns:1fr auto;align-items:baseline;padding:0 0 14px 26px}
 .gc-stop ul{grid-column:1/-1}
@@ -98,7 +98,7 @@ function used(r) {
 }
 const brief = r => r.company.split(' (')[0]
 const lettersAt = (d, s) => d.requests.filter(r => r.stage === s.id && r.state !== 'dropped')
-const columns = d => d.stages.map(s => s.total ? 'minmax(136px,' + Math.min(4, 1 + s.total) + 'fr)' : 'minmax(76px,1fr)').join(' ')
+const columns = d => d.stages.map(s => s.total ? 'minmax(104px,' + Math.min(4, 1 + s.total) + 'fr)' : 'minmax(76px,1fr)').join(' ')
 const watched = d => d.stages.flatMap(s => lettersAt(d, s).slice(0, SHOWN)).filter(r => r.status !== 'closed')
 const caption = r => ': ' + r.next + (r.days_left == null || r.stage === 'complaint' ? '' : ', ' + short(r)) + '.'
 function place(track, ref) {

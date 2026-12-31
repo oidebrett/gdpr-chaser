@@ -32,7 +32,7 @@ LABELS = {'received': 'Requests received and routed', 'reply': 'Replies written 
 NOTE = ('An estimate of work, not a count of people hired. The hours per step are cautious assumptions made by this project. '
         'Drafts, bounced letters and automatic receipts count for nothing.')
 KIND_OF = {text: kind for kind, text in tracker.SAID.items()}
-STAGES = {'to_send': 'To send', 'asked': 'Sent, no reply yet', 'talking': 'Replied, not answered', 'chased': 'Chased', 'answered': 'Answer received',
+STAGES = {'to_send': 'To send', 'asked': 'Sent, no reply yet', 'receipt': 'Receipt confirmed', 'talking': 'Replied, not answered', 'chased': 'Chased', 'answered': 'Answer received',
           'complaint': 'Complaint filed', 'closed': 'Closed'}
 TOP = 5                 # laggards and quickest answers shown
 
@@ -111,7 +111,10 @@ def stage(request: dict) -> str:
         return 'answered'
     if tracker.has_sent(request, 'reminder') or tracker.has_sent(request, 'final'):
         return 'chased'
-    return 'talking' if kinds else 'asked'
+    if kinds:
+        return 'talking'
+    got_it = any(e['text'] == tracker.SAID['acknowledged'] and e['date'] >= request['sent'] for e in request['events'])
+    return 'receipt' if got_it else 'asked'  # shown as progress, but the deadline keeps running
 
 
 def speed(requests: list[dict], day: dt.date) -> dict[str, Any]:
