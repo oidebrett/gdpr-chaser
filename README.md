@@ -6,7 +6,7 @@ You have the right to ask, and they have one month to answer. Most people never 
 
 Python only, no dependencies, no account. Your details and records stay on your computer.
 
-![The dashboard with invented companies: an estimate of the human work the requests took, and ten letters on a route from To send to Closed](docs/images/example-route.jpg)
+![The dashboard, animated: OpenClaw, Hermes, Claude and Codex in a circle, passing a cap between them as the round goes through six tasks, beside 0.022 estimated full-time human jobs. Below it, ten letters on a route from To send to Closed. The companies are invented](docs/images/agent-round.gif)
 
 *The companies and requests in these pictures are invented.*
 
@@ -153,13 +153,17 @@ An ID check is sometimes reasonable, and then the deadline can pause. If you giv
 
 `python3 gdpr_chaser.py dashboard` writes a local page with every request, its deadline and what it needs. Once it exists, every command keeps it up to date.
 
-Each request is a letter on a route, at the stage it has reached. A company that only confirms receipt moves one step, and its deadline keeps running. Its bar fills as the company's time to answer runs out: green is moving, amber needs you, red is late. A frame goes from letter to letter while your agent is on watch, which means the tool has run in the last 8 days. If it has not, the page says so and nothing moves. Below that, it compares how long companies took: those furthest past the deadline, and those quickest to answer.
+At the top, your agent goes round its six tasks. Any agent can do it, so OpenClaw, Hermes, Claude and Codex pass a cap between them. The page does not know which one you use. Each task has a count of what has been done: letters written, letters sent, deadlines running, replies logged, reminders sent and complaints filed. The counts come from your records. The movement shows the round it makes each time it runs, not live activity. It moves while your agent is on watch, which means the tool has run in the last 8 days. If it has not, the agents fade and the page says so. You can pause it.
+
+![The route: letters from invented companies, each at the stage it has reached](docs/images/example-route.jpg)
+
+Each request is a letter on a route, at the stage it has reached. A company that only confirms receipt moves one step, and its deadline keeps running. Its bar fills as the company's time to answer runs out: green is moving, amber needs you, red is late. Below that, it compares how long companies took: those furthest past the deadline, and those quickest to answer.
 
 ![Which companies were slowest and quickest to answer, and a table of requests with status, next step, deadline and hours of work](docs/images/example-requests.jpg)
 
 ![Recent activity: requests sent, replies received, reminders and a complaint](docs/images/example-activity.jpg)
 
-The large figure is the human work your requests took companies in the last 12 months, as a share of a full-time job of 1,720 hours. It is an estimate of work, not a count of people hired. The hours per step are cautious assumptions, listed at the top of [dashboard.py](src/gdpr_chaser/dashboard.py). [Where they come from](docs/sources.md#the-jobs-estimate).
+The large figure beside the agent is the human work your requests took companies in the last 12 months, as a share of a full-time job of 1,720 hours. It is an estimate of work, not a count of people hired. The hours per step are cautious assumptions, listed at the top of [dashboard.py](src/gdpr_chaser/dashboard.py). [Where they come from](docs/sources.md#the-jobs-estimate).
 
 ## Sending and reading mail
 

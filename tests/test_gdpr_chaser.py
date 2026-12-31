@@ -432,6 +432,25 @@ class Dashboard(Base):
         self.run_cli('done', ref)
         self.assertEqual(self.at(), ('closed', 'closed'))
 
+    def test_the_agent_scene_counts_only_what_is_on_record(self):
+        ref = self.start()
+        tasks = lambda: {t['id']: (t['count'], t['note']) for t in self.data()['agent']}
+        self.assertEqual(tasks(), {'write': (1, '1 waits for your yes'), 'send': (0, 'None yet'), 'watch': (0, 'None running'), 'reply': (0, 'None yet'),
+                                   'chase': (0, 'None yet'), 'complain': (0, 'None yet')})
+        self.run_cli('sent', ref)
+        self.run_cli('reply', ref, '--kind', 'acknowledged')
+        now = tasks()
+        self.assertEqual([now[k][0] for k in now], [1, 1, 1, 1, 0, 0])
+        self.assertRegex(now['watch'][1], r'^Next: .+, 31 days$')
+        self.on('2027-02-10')
+        self.run_cli('chase')
+        self.assertEqual((tasks()['write'], tasks()['watch']), ((2, '1 waits for your yes'), (0, 'None running')))
+        self.run_cli('sent', ref)
+        self.assertRegex(tasks()['chase'][1], r'^Last: .+, 10 Feb$')
+        self.run_cli('filed', ref)
+        self.assertEqual([tasks()[k][0] for k in now], [2, 2, 0, 1, 1, 1])
+        self.assertNotIn('alex', json.dumps(self.data()['agent']).lower())
+
     def test_a_bounced_or_dropped_request_is_not_the_company_being_slow(self):
         ref = self.start()
         self.run_cli('sent', ref)
@@ -447,10 +466,10 @@ class Dashboard(Base):
         os.utime(storage.home() / 'state.json', (1000000000, 1000000000))
         self.assertEqual(dashboard.snapshot(storage.load(), clock.today())['last_run'], '2001-09-09T01:46:40+00:00')
 
-    def test_both_pages_draw_the_same_route(self):
+    def test_both_pages_draw_the_same_scene_and_route(self):
         root = Path(__file__).resolve().parent.parent
         pages_ = [(root / f).read_text(encoding='utf-8') for f in ('desktop/plugin.js', 'src/gdpr_chaser/data/dashboard.html')]
-        for start, end in (('/* route */', '/* end route */'), ('// The route:', "// end of the route's logic")):
+        for start, end in (('/* route */', '/* end route */'), ('// The scene:', "// end of the route's logic")):
             one, two = [t[t.index(start):t.index(end)] for t in pages_]
             self.assertEqual(one, two)
 
