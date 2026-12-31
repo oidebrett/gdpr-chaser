@@ -39,3 +39,7 @@ A receipt counts for nothing because it is often automatic. The tool cannot see 
 - **German Land authorities and most companies:** [Datenanfragen data](https://github.com/datenanfragen/data), version of 25 December 2026. The contacts were not checked again one by one. `update-list` fetches the current version.
 - **European data brokers:** [f*ck_data_brokers](https://github.com/gary23w/f-ck_data_brokers), checked by that project in December 2026.
 - **Google, Apple, Criteo and Experian Ireland:** read on the companies' own pages in December 2026.
+
+## The agents' marks
+
+The dashboard shows the marks of OpenClaw, Hermes Agent, Claude and Codex, to say which agents can run this tool. They come from [@lobehub/icons-static-svg](https://www.npmjs.com/package/@lobehub/icons-static-svg) 1.107.0 (MIT licence, LobeHub), with OpenClaw in one flat red. The names and marks belong to their owners. None of them made, checked or endorsed this project.

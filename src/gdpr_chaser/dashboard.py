@@ -34,6 +34,7 @@ NOTE = ('An estimate of work, not a count of people hired. The hours per step ar
 KIND_OF = {text: kind for kind, text in tracker.SAID.items()}
 STAGES = {'to_send': 'To send', 'asked': 'Sent, no reply yet', 'receipt': 'Receipt confirmed', 'talking': 'Replied, not answered', 'chased': 'Chased', 'answered': 'Answer received',
           'complaint': 'Complaint filed', 'closed': 'Closed'}
+MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split()  # not strftime: that follows the computer's language
 TOP = 5                 # laggards and quickest answers shown
 
 
@@ -151,6 +152,32 @@ def row(request: dict, day: dt.date) -> dict[str, Any]:
             'sent': request.get('sent'), 'due': request.get('due'), 'days_left': left, 'hours': sum(h for _, _, h in work(request))}
 
 
+def agent(requests: list[dict], rows: list[dict]) -> list[dict[str, Any]]:
+    """The agent's tasks, in the order of one round. Each count comes from the letters and events on record, so none of it is a guess."""
+    went = [(l['sent'], r, l) for r in requests for l in r['letters'] if l.get('sent')]
+    ready = sum(len(tracker.waiting(r)) for r in requests)
+    said = [(date, r) for r in requests if r.get('sent') for date, kind in ((e['date'], KIND_OF.get(e['text'])) for e in r['events'])
+            if kind and kind != 'bounced' and date >= r['sent']]
+    chased = [(date, r) for date, r, l in went if l['label'] in ('reminder', 'final')]
+    filed = [(r['filed'], r) for r in requests if r.get('filed')]
+    clocks = sorted((r for r in rows if r['state'] == 'open' and r['days_left'] is not None and r['days_left'] >= 0), key=lambda r: r['days_left'])
+
+    def last(found: list[tuple]) -> str:
+        if not found:
+            return 'None yet'
+        date, r = max(found, key=lambda f: f[0])[:2]
+        day = clock.parse(date)
+        return 'Last: ' + r['company_name'].split(' (')[0] + ', ' + str(day.day) + ' ' + MONTHS[day.month - 1]
+    left = lambda n: 'today' if n == 0 else str(n) + (' day' if n == 1 else ' days')
+    return [{'id': name, 'label': label, 'count': count, 'note': note} for name, label, count, note in (
+        ('write', 'Letters written', len(went) + ready, str(ready) + (' waits' if ready == 1 else ' wait') + ' for your yes' if ready else 'None waiting for you'),
+        ('send', 'Letters sent', len(went), last(went)),
+        ('watch', 'Deadlines running', len(clocks), 'Next: ' + clocks[0]['company'].split(' (')[0] + ', ' + left(clocks[0]['days_left']) if clocks else 'None running'),
+        ('reply', 'Replies logged', len(said), last(said)),
+        ('chase', 'Reminders sent', len(chased), last(chased)),
+        ('complain', 'Complaints filed', len(filed), last(filed)))]
+
+
 def snapshot(state: dict, day: dt.date) -> dict[str, Any]:
     requests = list(state['requests'].values())
     order = {'late': 0, 'you': 1, 'waiting': 2, 'closed': 3}
@@ -161,7 +188,7 @@ def snapshot(state: dict, day: dt.date) -> dict[str, Any]:
     events = [{'date': e['date'], 'company': r['company_name'], 'ref': r['ref'], 'text': e['text']} for r in requests for e in r['events']]
     return {
         'schema': SCHEMA, 'date': day.isoformat(), 'updated': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'), 'last_run': storage.last_run(),
-        'jobs': jobs(requests, day),
+        'jobs': jobs(requests, day), 'agent': agent(requests, rows),
         'counts': {'total': len(rows), 'needs_you': sum(r['needs_you'] for r in rows), 'waiting': sum(r['status'] == 'waiting' for r in rows),
                    'late': sum(r['status'] == 'late' for r in rows), 'closed': sum(r['state'] == 'done' for r in rows),
                    'complaints': sum(bool(r.get('filed')) for r in requests)},
@@ -176,6 +203,7 @@ def text(data: dict[str, Any]) -> str:
     out = ['Human jobs: ' + j['display'] + ' full-time (estimate: ' + format(j['hours'], 'g') + ' hours of work for companies in the last 12 months, '
            + format(j['hours_coming'], 'g') + ' more still owed)',
            str(c['total']) + ' requests: ' + str(c['needs_you']) + ' need you, ' + str(c['late']) + ' late, ' + str(c['waiting']) + ' waiting, ' + str(c['closed']) + ' closed']
+    out += ['The agent so far: ' + ', '.join(t['label'].lower() + ': ' + str(t['count']) for t in data['agent'])] if c['total'] else []
     out += ['Stages: ' + ', '.join(s['label'].lower() + ': ' + str(s['total']) for s in data['stages'] if s['total'])] if c['total'] else []
     named = lambda rows, days: ', '.join(r['company'] + ' (' + r['kind'] + ', ' + str(r[days]) + ' days)' for r in rows)
     out += ['Furthest past the deadline: ' + named(data['speed']['laggards'], 'late')] if data['speed']['laggards'] else []
