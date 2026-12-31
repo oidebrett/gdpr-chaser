@@ -21,6 +21,72 @@ Python only, no dependencies, no account. Your details and records stay on your 
 
 It never sends, files or answers anything unless you tell it to.
 
+## See it work, without connecting your email
+
+You do not have to give it access to your mailbox. You paste in what matters from the emails you get, and send the letters yourself.
+
+![A Linux terminal: install, setup, a breach email, the letter it writes, a pasted reply and where the request stands](docs/images/terminal-linux.gif)
+
+<details>
+<summary><b>The same on Windows, in PowerShell</b></summary>
+
+![Windows PowerShell: the same steps, with py instead of python3](docs/images/terminal-windows.gif)
+
+</details>
+
+*Real sessions with an invented person and company.*
+
+**1. Get it and say who you are.** You need Python 3.9 or newer. No git? Use **Code → Download ZIP** at the top of this page.
+
+```
+git clone https://github.com/oidebrett/gdpr-chaser.git
+cd gdpr-chaser
+python3 gdpr_chaser.py setup
+```
+
+On Windows, type `py` instead of `python3`, in PowerShell or in Command Prompt. The rest is the same.
+
+**2. You got a breach email.** Add the company if it is not on the list, with the address from its privacy policy. Then paste the key sentence of the email:
+
+```
+python3 gdpr_chaser.py add Letterwyck --email privacy@letterwyck.example
+python3 gdpr_chaser.py ask Letterwyck --notice-date 2026-12-29 --notice "An unauthorised party accessed some customer records."
+```
+
+It prints a link to a page on your computer. Read the letter there, open it in your own email and send it.
+
+**3. You sent it.** This starts the deadline:
+
+```
+python3 gdpr_chaser.py sent all
+```
+
+**4. They replied.** Run this with your reference, paste their email, then type a line with only a dot:
+
+```
+python3 gdpr_chaser.py reply gdpr-6f06efb1
+```
+
+It says what the reply looks like and you confirm. If it needs an answer, the letter is written for you.
+
+**5. See where everything stands,** and once a week let it write any reminders:
+
+```
+python3 gdpr_chaser.py list
+python3 gdpr_chaser.py dashboard
+python3 gdpr_chaser.py chase
+```
+
+### What stays on your computer
+
+Everything. There is no server, no account and no tracking, and once you have downloaded it these steps work with the internet switched off.
+
+- **Kept,** in the folder `.gdpr-chaser` in your home folder: your name and email addresses, the companies, your letters (with the sentence you pasted) and the dates. It needs these to track the deadline.
+- **Not kept:** the replies you paste. It records only what kind of reply it was, and when.
+- **To remove it all,** delete that folder.
+
+Only four commands go online, and only when you run them: `send`, `inbox` and `draft-gmail` use your mailbox, and `update-list` downloads the company list. You never need them.
+
 ## Start
 
 You need Python 3.9 or newer.
