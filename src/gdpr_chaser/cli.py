@@ -46,6 +46,175 @@ def ready(state: dict) -> None:
               + '\nThen run "sent REF" (or "sent all"). Or let the tool send the emails: "send".')
 
 
+def do_status(state: dict, args: Any) -> None:
+    """Health check: report what is working and what needs attention."""
+    import platform
+    import sys as sys_module
+    
+    checks = []
+    
+    # Python version
+    py_version = f"{sys_module.version_info.major}.{sys_module.version_info.minor}.{sys_module.version_info.micro}"
+    py_ok = sys_module.version_info >= (3, 9)
+    checks.append(("Python version", py_version, py_ok, "3.9 or newer required" if not py_ok else ""))
+    
+    # Data folder
+    home = storage.home()
+    home_exists = home.exists()
+    checks.append(("Data folder", str(home), home_exists, "Missing (run 'setup' first)" if not home_exists else ""))
+    
+    # Profile
+    profile = state.get('profile')
+    profile_ok = bool(profile)
+    checks.append(("Your details", profile.get('name', '') if profile else 'Not set', profile_ok, "Run 'setup'" if not profile_ok else ""))
+    
+    # Requests
+    requests = state.get('requests', {})
+    checks.append(("Requests", str(len(requests)), True, ""))
+    
+    # Email capability
+    email_ok = profile and (profile.get('email') or 'Not set') != 'Not set'
+    checks.append(("Email for replies", profile.get('email') if profile else "Not set", email_ok, "Set in 'setup'" if not email_ok else ""))
+    
+    # Print results
+    print(f"\n{APP} Status\n")
+    for name, value, ok, fix in checks:
+        status = "✓" if ok else "✗"
+        print(f"  {status}  {name.ljust(20)} {str(value)[:40]}")
+        if fix:
+            print(f"      {fix}")
+    
+    print(f"\nPlatform: {platform.system()} {platform.release()}")
+    print(f"Data stored in: {home}")
+    
+    if not profile_ok or not email_ok:
+        print(f"\nTo get started: python3 {SLUG}.py setup")
+
+
+def do_setup_agent(state: dict, args: Any) -> None:
+    """Interactive wizard to set up gdpr-chaser for an agent platform."""
+    import subprocess
+    import shutil
+    
+    platform_choice = args.for_platform.lower() if args.for_platform else None
+    
+    if not platform_choice:
+        print(f"\n{APP} Agent Setup Wizard\n")
+        print("Which agent platform are you using?")
+        print("  1  OpenClaw")
+        print("  2  Hermes")
+        print("  3  Claude Code")
+        print("  4  Manual setup")
+        choice = input("\nEnter 1-4: ").strip()
+        platform_map = {'1': 'openclaw', '2': 'hermes', '3': 'claude', '4': 'manual'}
+        platform_choice = platform_map.get(choice, '')
+    
+    if not platform_choice or platform_choice not in ('openclaw', 'hermes', 'claude', 'manual'):
+        raise Oops('Invalid platform. Use: --for openclaw|hermes|claude|manual')
+    
+    # Check Python version first
+    import sys as sys_module
+    if sys_module.version_info < (3, 9):
+        raise Oops(f'Python 3.9+ required, you have {sys_module.version_info.major}.{sys_module.version_info.minor}')
+    
+    gdpr_path = Path.cwd() if Path('gdpr_chaser.py').exists() or Path('src/gdpr_chaser').exists() else Path.home() / 'gdpr-chaser'
+    
+    print(f"\nSetting up for {platform_choice.upper()}...\n")
+    
+    if platform_choice == 'openclaw':
+        print("Step 1: Ensure OpenClaw is installed and accessible.")
+        print(f"  gdpr-chaser path: {gdpr_path}\n")
+        
+        # Check if openclaw CLI exists
+        if shutil.which('openclaw'):
+            print("  ✓ openclaw CLI found\n")
+            print("Step 2: Add MCP server.")
+            script = f"openclaw mcp add gdpr-chaser --command python3 --arg {gdpr_path}/gdpr_chaser.py --arg mcp"
+            print(f"  {script}\n")
+            
+            if yes("Run this command now?"):
+                try:
+                    subprocess.run(script.split(), check=True)
+                    print("  ✓ MCP server added\n")
+                except subprocess.CalledProcessError as e:
+                    print(f"  ✗ Command failed: {e}\n")
+                    print("  Run it manually:\n  " + script)
+            
+            print("Step 3: Enable MCP apps.")
+            script = "openclaw config set mcp.apps.enabled true --strict-json"
+            print(f"  {script}\n")
+            
+            if yes("Run this command now?"):
+                try:
+                    subprocess.run(script.split(), check=True)
+                    print("  ✓ MCP apps enabled\n")
+                except subprocess.CalledProcessError as e:
+                    print(f"  ✗ Command failed: {e}\n")
+                    print("  Run it manually:\n  " + script)
+            
+            print("Step 4: Restart OpenClaw gateway.")
+            print("  Restart from Settings → Gateway, or use: openclaw gateway restart\n")
+            print("Done! You can now ask OpenClaw to show your GDPR dashboard.\n")
+        else:
+            print("  ✗ openclaw CLI not found. Install OpenClaw first.\n")
+            print("  After install, run this again.")
+    
+    elif platform_choice == 'hermes':
+        print(f"Step 1: Link gdpr-chaser as a Hermes plugin.")
+        link_target = Path.home() / '.hermes' / 'plugins' / 'gdpr-chaser'
+        print(f"  mkdir -p ~/.hermes/plugins")
+        print(f"  ln -s {gdpr_path} {link_target}\n")
+        
+        if yes("Create this symlink now?"):
+            try:
+                Path.home().joinpath('.hermes/plugins').mkdir(parents=True, exist_ok=True)
+                if link_target.exists():
+                    link_target.unlink()
+                link_target.symlink_to(gdpr_path)
+                print("  ✓ Plugin linked\n")
+            except OSError as e:
+                print(f"  ✗ Failed: {e}\n")
+        
+        print("Step 2: Enable in Hermes.")
+        print("  hermes plugins enable gdpr-chaser")
+        print("  hermes config set skills.config.gdpr_chaser.path \"" + str(gdpr_path) + "\"\n")
+        
+        print("Step 3: Restart Hermes.")
+        print("  hermes gateway restart\n")
+        print("Done! The GDPR Chaser page will appear in Hermes sidebar.\n")
+    
+    elif platform_choice == 'claude':
+        skill_target = Path.home() / '.claude' / 'skills' / 'gdpr-chaser'
+        skill_src = gdpr_path / 'skills' / 'gdpr-chaser'
+        
+        print(f"Step 1: Copy the skill to your Claude skills folder.")
+        print(f"  mkdir -p ~/.claude/skills")
+        print(f"  cp -R {skill_src} {skill_target}\n")
+        
+        if yes("Copy the skill now?"):
+            try:
+                Path.home().joinpath('.claude/skills').mkdir(parents=True, exist_ok=True)
+                import shutil as sh
+                if skill_target.exists():
+                    sh.rmtree(skill_target)
+                sh.copytree(skill_src, skill_target)
+                print("  ✓ Skill copied\n")
+            except OSError as e:
+                print(f"  ✗ Failed: {e}\n")
+        
+        print("Step 2: Start Claude in the gdpr-chaser folder.")
+        print(f"  cd {gdpr_path}")
+        print(f"  claude\n")
+        print("Step 3: Ask Claude: 'Check my email for data breaches' or 'Show my GDPR dashboard'\n")
+    
+    else:  # manual
+        print(f"Manual Setup Instructions\n")
+        print(f"Your agent can run gdpr-chaser via:")
+        print(f"  python3 {gdpr_path}/gdpr_chaser.py <command> <args>\n")
+        print(f"Available commands: setup, ask, list, chase, dashboard")
+        print(f"See AGENTS.md for detailed instructions for your platform.\n")
+
+
 def do_setup(state: dict, args: Any) -> None:
     old = state['profile'] or {}
     name = args.name or ask('Your full name', old.get('name', ''))
@@ -343,6 +512,8 @@ def drop_letter(request: dict, args: Any) -> None:
 REF = ('ref', dict(help='the gdpr-... reference'))
 DATE = ('--date', dict(default='', metavar='YYYY-MM-DD', help='when it happened, if not today'))
 COMMANDS: list[tuple[str, str, Any, list[tuple[str, dict]]]] = [
+    ('status', 'health check: what is installed and ready', do_status, []),
+    ('setup-agent', 'wizard to set up gdpr-chaser for your AI agent', do_setup_agent, [('--for', dict(dest='for_platform', default='', help='openclaw|hermes|claude|manual'))]),
     ('setup', 'say who you are and where you live', do_setup, [('--name', {}), ('--email', {}), ('--country', {}), ('--other', dict(help='other emails, separated by commas')), ('--land', dict(help='Germany: your Land'))]),
     ('authority', 'the data protection authority where you live, or for a country ("all" lists them)', do_authority, [('country', dict(nargs='?', default='')), ('--land', dict(default=''))]),
     ('majors', 'the major companies on the list', do_majors, []),
