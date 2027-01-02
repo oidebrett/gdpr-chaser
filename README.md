@@ -46,6 +46,8 @@ python3 gdpr_chaser.py setup
 
 On Windows, type `py` instead of `python3`, in PowerShell or in Command Prompt. The rest is the same.
 
+To check your setup at any time, run `python3 gdpr_chaser.py status`. If something does not work, see [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
+
 **2. You got a breach email.** Add the company if it is not on the list, with the address from its privacy policy. Then paste the key sentence of the email:
 
 ```
@@ -184,6 +186,18 @@ The instructions for the agent are a skill: [skills/gdpr-chaser/SKILL.md](skills
 
 If the agent cannot save drafts, it gives you a local page that opens each letter in your email.
 
+### The quick way
+
+In the project folder, run:
+
+```
+python3 gdpr_chaser.py setup-agent
+```
+
+Choose Hermes, Claude Code or OpenClaw. It lists each step and asks before it changes anything. Then it tells you what is left to do, such as a restart. If an agent runs it, name the agent: `setup-agent --for hermes` shows the steps, and adding `--yes` does them.
+
+You still connect your email yourself. The sections below have the same steps by hand.
+
 ### Hermes Agent
 
 1. Get the project and link it into [Hermes](https://github.com/NousResearch/hermes-agent) as a plugin. That adds both the skill and the **GDPR Chaser** page:
@@ -229,7 +243,7 @@ Both can draw the dashboard inside the chat, through the MCP server.
 - **OpenClaw:** its MCP Apps are off by default. Turn them on, then restart the gateway:
 
   ```
-  openclaw mcp add gdpr-chaser --command python3 --arg /path/to/gdpr_chaser.py --arg mcp
+  openclaw mcp add gdpr-chaser --command python3 --arg /path/to/gdpr_chaser.py --arg mcp --no-probe
   openclaw config set mcp.apps.enabled true --strict-json
   ```
 

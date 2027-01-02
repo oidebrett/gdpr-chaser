@@ -15,7 +15,7 @@ import tempfile
 from pathlib import Path
 from typing import Any, Iterator, Sequence
 
-from . import APP, SLUG, VERSION, authorities, clock, companies, dashboard, errors, mail, pages, person, replies, storage, templates, tracker
+from . import APP, SLUG, VERSION, agents, authorities, clock, companies, dashboard, errors, mail, pages, person, replies, storage, templates, tracker
 from .errors import Oops
 
 WARNING = 'Each letter gives the company your name and email address. Write only to companies you have a reason to ask.'
@@ -44,6 +44,50 @@ def ready(state: dict) -> None:
     if count:
         print('\n' + str(count) + (' letter is' if count == 1 else ' letters are') + ' ready. Read and send from this page: ' + path.as_uri()
               + '\nThen run "sent REF" (or "sent all"). Or let the tool send the emails: "send".')
+
+
+def do_status() -> None:
+    """Only looks: it creates no folder and saves nothing, so it does not count as a run of the agent."""
+    folder = storage.place()
+    state = storage.load() if (folder / 'state.json').exists() else {'profile': None, 'requests': {}}
+    profile, requests = state['profile'], state['requests'].values()
+    drafts = sum(1 for request in requests if request['state'] == 'draft')
+    opened = sum(1 for request in requests if request['state'] == 'open')
+    print(APP + ' ' + VERSION)
+    for good, name, value in [(True, 'Python', '.'.join(map(str, sys.version_info[:3]))), (True, 'Records', str(folder) + ('' if folder.exists() else ' (made on first use)')),
+                              (bool(profile), 'Your details', profile['name'] + ', ' + authorities.COUNTRIES[profile['country']]['country'] if profile else 'not set: run "setup"'),
+                              (bool(profile), 'Replies go to', profile['email'] if profile else 'not set: run "setup"'),
+                              (True, 'Requests', str(drafts) + ' not sent yet, ' + str(opened) + ' open')]:
+        print(('  ok    ' if good else '  TO DO ') + name.ljust(15) + value)
+
+
+def do_setup_agent(args: Any) -> None:
+    name = args.agent
+    if not name:
+        if not sys.stdin.isatty():
+            raise Oops('Say which agent: --for ' + ', '.join(agents.NAMES))
+        keys = list(agents.NAMES)
+        print('Which agent do you use?\n' + '\n'.join('  ' + str(n) + '  ' + agents.NAMES[key] for n, key in enumerate(keys, 1)))
+        choice = input('> ').strip()
+        if not choice.isdigit() or not 1 <= int(choice) <= len(keys):
+            raise Oops('Choose a number from 1 to ' + str(len(keys)) + '. Nothing was changed.')
+        name = keys[int(choice) - 1]
+    steps, after = agents.plan(name)
+    if steps:
+        print('To set up ' + agents.NAMES[name] + ':\n' + '\n'.join('  ' + str(n) + '. ' + step.text for n, step in enumerate(steps, 1)))
+        if not args.yes and not yes('\nDo this now?'):
+            print('\nNothing was changed. To do it: setup-agent --for ' + name + ' --yes')
+            return
+        for n, step in enumerate(steps, 1):
+            try:
+                print('\n' + str(n) + '. ' + step.text, flush=True)
+                step.act()
+            except (Oops, OSError) as problem:
+                raise Oops('Step ' + str(n) + ' of ' + str(len(steps)) + ' failed: ' + str(problem) + '\nThe steps after it were not run. Setup is not finished.') from None
+        print('\nEvery step worked.')
+    elif name != 'other':
+        print('Already set up. Nothing was changed.')
+    print('\nNext:\n' + after)
 
 
 def do_setup(state: dict, args: Any) -> None:
@@ -343,6 +387,8 @@ def drop_letter(request: dict, args: Any) -> None:
 REF = ('ref', dict(help='the gdpr-... reference'))
 DATE = ('--date', dict(default='', metavar='YYYY-MM-DD', help='when it happened, if not today'))
 COMMANDS: list[tuple[str, str, Any, list[tuple[str, dict]]]] = [
+    ('status', 'check that the tool is set up; changes nothing', None, []),
+    ('setup-agent', 'set this up for your AI agent; shows each step first', None, [('--for', dict(dest='agent', choices=list(agents.NAMES), default='', help='the agent you use')), ('--yes', dict(action='store_true', help='do the steps without asking'))]),
     ('setup', 'say who you are and where you live', do_setup, [('--name', {}), ('--email', {}), ('--country', {}), ('--other', dict(help='other emails, separated by commas')), ('--land', dict(help='Germany: your Land'))]),
     ('authority', 'the data protection authority where you live, or for a country ("all" lists them)', do_authority, [('country', dict(nargs='?', default='')), ('--land', dict(default=''))]),
     ('majors', 'the major companies on the list', do_majors, []),
@@ -404,6 +450,9 @@ def run(argv: Sequence[str]) -> int:
         return mcp_server.serve()
     if args.command == 'update-list':
         print(str(companies.update(clock.today().isoformat())) + ' companies. Your own entries stay as they are.')
+        return 0
+    if args.command in ('status', 'setup-agent'):  # these leave the records alone
+        do_status() if args.command == 'status' else do_setup_agent(args)
         return 0
     with storage.locked():
         state = storage.load()

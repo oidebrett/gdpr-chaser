@@ -16,8 +16,13 @@ from .errors import Oops
 State = dict
 
 
+def place() -> Path:
+    """Where the records are, or will be."""
+    return Path(os.environ.get(ENV + 'HOME') or Path.home() / ('.' + SLUG)).expanduser()
+
+
 def home() -> Path:
-    path = Path(os.environ.get(ENV + 'HOME') or Path.home() / ('.' + SLUG)).expanduser()
+    path = place()
     path.mkdir(mode=0o700, parents=True, exist_ok=True)
     return path
 
