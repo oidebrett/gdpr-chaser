@@ -6,36 +6,6 @@ You have the right to ask, and they have one month to answer. Most people never 
 
 Python only, no dependencies, no account. Your details and records stay on your computer.
 
-## Quick Start (2 minutes)
-
-**You need Python 3.9 or newer.**
-
-```bash
-# 1. Get the code
-git clone https://github.com/oidebrett/gdpr-chaser.git
-cd gdpr-chaser
-
-# 2. Tell it who you are
-python3 gdpr_chaser.py setup
-
-# 3. See it work (no company setup needed)
-python3 gdpr_chaser.py ask spotify --kind breach --notice-date 2024-12-20
-python3 gdpr_chaser.py page        # opens a page with the draft letter
-python3 gdpr_chaser.py dashboard   # shows where everything stands
-```
-
-On Windows, type `py` instead of `python3`. That's it. Your data is in `~/.gdpr-chaser`.
-
-**Using an AI agent?** Run this instead:
-
-```bash
-python3 gdpr_chaser.py setup-agent
-```
-
-It guides you through setup for OpenClaw, Hermes, or Claude. Or read [OPENCLAW.md](OPENCLAW.md) for step-by-step OpenClaw setup.
-
-**Problems?** Run `python3 gdpr_chaser.py status` for a health check, or see [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
-
 ![The dashboard, animated: OpenClaw, Hermes, Claude and Codex in a circle, passing a cap between them as the round goes through six tasks, beside 0.022 estimated full-time human jobs. Below it, ten letters on a route from To send to Closed. The companies are invented](docs/images/agent-round.gif)
 
 *The companies and requests in these pictures are invented.*
@@ -66,9 +36,19 @@ You do not have to give it access to your mailbox. You paste in what matters fro
 
 *Real sessions with an invented person and company.*
 
-## Detailed Walkthrough
+**1. Get it and say who you are.** You need Python 3.9 or newer. No git? Use **Code → Download ZIP** at the top of this page.
 
-**1. You got a breach email.** Add the company if it is not on the list, with the address from its privacy policy. Then paste the key sentence of the email:
+```
+git clone https://github.com/oidebrett/gdpr-chaser.git
+cd gdpr-chaser
+python3 gdpr_chaser.py setup
+```
+
+On Windows, type `py` instead of `python3`, in PowerShell or in Command Prompt. The rest is the same.
+
+To check your setup at any time, run `python3 gdpr_chaser.py status`. If something does not work, see [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
+
+**2. You got a breach email.** Add the company if it is not on the list, with the address from its privacy policy. Then paste the key sentence of the email:
 
 ```
 python3 gdpr_chaser.py add Letterwyck --email privacy@letterwyck.example
@@ -206,6 +186,18 @@ The instructions for the agent are a skill: [skills/gdpr-chaser/SKILL.md](skills
 
 If the agent cannot save drafts, it gives you a local page that opens each letter in your email.
 
+### The quick way
+
+In the project folder, run:
+
+```
+python3 gdpr_chaser.py setup-agent
+```
+
+Choose Hermes, Claude Code or OpenClaw. It lists each step and asks before it changes anything. Then it tells you what is left to do, such as a restart. If an agent runs it, name the agent: `setup-agent --for hermes` shows the steps, and adding `--yes` does them.
+
+You still connect your email yourself. The sections below have the same steps by hand.
+
 ### Hermes Agent
 
 1. Get the project and link it into [Hermes](https://github.com/NousResearch/hermes-agent) as a plugin. That adds both the skill and the **GDPR Chaser** page:
@@ -251,7 +243,7 @@ Both can draw the dashboard inside the chat, through the MCP server.
 - **OpenClaw:** its MCP Apps are off by default. Turn them on, then restart the gateway:
 
   ```
-  openclaw mcp add gdpr-chaser --command python3 --arg /path/to/gdpr_chaser.py --arg mcp
+  openclaw mcp add gdpr-chaser --command python3 --arg /path/to/gdpr_chaser.py --arg mcp --no-probe
   openclaw config set mcp.apps.enabled true --strict-json
   ```
 

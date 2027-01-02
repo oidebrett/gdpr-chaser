@@ -15,7 +15,7 @@ import tempfile
 from pathlib import Path
 from typing import Any, Iterator, Sequence
 
-from . import APP, SLUG, VERSION, authorities, clock, companies, dashboard, errors, mail, pages, person, replies, storage, templates, tracker
+from . import APP, SLUG, VERSION, agents, authorities, clock, companies, dashboard, errors, mail, pages, person, replies, storage, templates, tracker
 from .errors import Oops
 
 WARNING = 'Each letter gives the company your name and email address. Write only to companies you have a reason to ask.'
@@ -46,173 +46,48 @@ def ready(state: dict) -> None:
               + '\nThen run "sent REF" (or "sent all"). Or let the tool send the emails: "send".')
 
 
-def do_status(state: dict, args: Any) -> None:
-    """Health check: report what is working and what needs attention."""
-    import platform
-    import sys as sys_module
-    
-    checks = []
-    
-    # Python version
-    py_version = f"{sys_module.version_info.major}.{sys_module.version_info.minor}.{sys_module.version_info.micro}"
-    py_ok = sys_module.version_info >= (3, 9)
-    checks.append(("Python version", py_version, py_ok, "3.9 or newer required" if not py_ok else ""))
-    
-    # Data folder
-    home = storage.home()
-    home_exists = home.exists()
-    checks.append(("Data folder", str(home), home_exists, "Missing (run 'setup' first)" if not home_exists else ""))
-    
-    # Profile
-    profile = state.get('profile')
-    profile_ok = bool(profile)
-    checks.append(("Your details", profile.get('name', '') if profile else 'Not set', profile_ok, "Run 'setup'" if not profile_ok else ""))
-    
-    # Requests
-    requests = state.get('requests', {})
-    checks.append(("Requests", str(len(requests)), True, ""))
-    
-    # Email capability
-    email_ok = profile and (profile.get('email') or 'Not set') != 'Not set'
-    checks.append(("Email for replies", profile.get('email') if profile else "Not set", email_ok, "Set in 'setup'" if not email_ok else ""))
-    
-    # Print results
-    print(f"\n{APP} Status\n")
-    for name, value, ok, fix in checks:
-        status = "✓" if ok else "✗"
-        print(f"  {status}  {name.ljust(20)} {str(value)[:40]}")
-        if fix:
-            print(f"      {fix}")
-    
-    print(f"\nPlatform: {platform.system()} {platform.release()}")
-    print(f"Data stored in: {home}")
-    
-    if not profile_ok or not email_ok:
-        print(f"\nTo get started: python3 {SLUG}.py setup")
+def do_status() -> None:
+    """Only looks: it creates no folder and saves nothing, so it does not count as a run of the agent."""
+    folder = storage.place()
+    state = storage.load() if (folder / 'state.json').exists() else {'profile': None, 'requests': {}}
+    profile, requests = state['profile'], state['requests'].values()
+    drafts = sum(1 for request in requests if request['state'] == 'draft')
+    opened = sum(1 for request in requests if request['state'] == 'open')
+    print(APP + ' ' + VERSION)
+    for good, name, value in [(True, 'Python', '.'.join(map(str, sys.version_info[:3]))), (True, 'Records', str(folder) + ('' if folder.exists() else ' (made on first use)')),
+                              (bool(profile), 'Your details', profile['name'] + ', ' + authorities.COUNTRIES[profile['country']]['country'] if profile else 'not set: run "setup"'),
+                              (bool(profile), 'Replies go to', profile['email'] if profile else 'not set: run "setup"'),
+                              (True, 'Requests', str(drafts) + ' not sent yet, ' + str(opened) + ' open')]:
+        print(('  ok    ' if good else '  TO DO ') + name.ljust(15) + value)
 
 
-def do_setup_agent(state: dict, args: Any) -> None:
-    """Interactive wizard to set up gdpr-chaser for an agent platform."""
-    import subprocess
-    import shutil
-    
-    platform_choice = args.for_platform.lower() if args.for_platform else None
-    
-    if not platform_choice:
-        print(f"\n{APP} Agent Setup Wizard\n")
-        print("Which agent platform are you using?")
-        print("  1  OpenClaw")
-        print("  2  Hermes")
-        print("  3  Claude Code")
-        print("  4  Manual setup")
-        choice = input("\nEnter 1-4: ").strip()
-        platform_map = {'1': 'openclaw', '2': 'hermes', '3': 'claude', '4': 'manual'}
-        platform_choice = platform_map.get(choice, '')
-    
-    if not platform_choice or platform_choice not in ('openclaw', 'hermes', 'claude', 'manual'):
-        raise Oops('Invalid platform. Use: --for openclaw|hermes|claude|manual')
-    
-    # Check Python version first
-    import sys as sys_module
-    if sys_module.version_info < (3, 9):
-        raise Oops(f'Python 3.9+ required, you have {sys_module.version_info.major}.{sys_module.version_info.minor}')
-    
-    gdpr_path = Path.cwd() if Path('gdpr_chaser.py').exists() or Path('src/gdpr_chaser').exists() else Path.home() / 'gdpr-chaser'
-    
-    print(f"\nSetting up for {platform_choice.upper()}...\n")
-    
-    if platform_choice == 'openclaw':
-        print("Step 1: Ensure OpenClaw is installed and accessible.")
-        print(f"  gdpr-chaser path: {gdpr_path}\n")
-        
-        # Check if openclaw CLI exists
-        if shutil.which('openclaw'):
-            print("  ✓ openclaw CLI found\n")
-            print("Step 2: Add MCP server.")
-            script = f"openclaw mcp add gdpr-chaser --command python3 --arg {gdpr_path}/gdpr_chaser.py --arg mcp"
-            print(f"  {script}\n")
-            
-            if yes("Run this command now?"):
-                try:
-                    subprocess.run(script.split(), check=True)
-                    print("  ✓ MCP server added\n")
-                except subprocess.CalledProcessError as e:
-                    print(f"  ✗ Command failed: {e}\n")
-                    print("  Run it manually:\n  " + script)
-            
-            print("Step 3: Enable MCP apps.")
-            script = "openclaw config set mcp.apps.enabled true --strict-json"
-            print(f"  {script}\n")
-            
-            if yes("Run this command now?"):
-                try:
-                    subprocess.run(script.split(), check=True)
-                    print("  ✓ MCP apps enabled\n")
-                except subprocess.CalledProcessError as e:
-                    print(f"  ✗ Command failed: {e}\n")
-                    print("  Run it manually:\n  " + script)
-            
-            print("Step 4: Restart OpenClaw gateway.")
-            print("  Restart from Settings → Gateway, or use: openclaw gateway restart\n")
-            print("Done! You can now ask OpenClaw to show your GDPR dashboard.\n")
-        else:
-            print("  ✗ openclaw CLI not found. Install OpenClaw first.\n")
-            print("  After install, run this again.")
-    
-    elif platform_choice == 'hermes':
-        print(f"Step 1: Link gdpr-chaser as a Hermes plugin.")
-        link_target = Path.home() / '.hermes' / 'plugins' / 'gdpr-chaser'
-        print(f"  mkdir -p ~/.hermes/plugins")
-        print(f"  ln -s {gdpr_path} {link_target}\n")
-        
-        if yes("Create this symlink now?"):
+def do_setup_agent(args: Any) -> None:
+    name = args.agent
+    if not name:
+        if not sys.stdin.isatty():
+            raise Oops('Say which agent: --for ' + ', '.join(agents.NAMES))
+        keys = list(agents.NAMES)
+        print('Which agent do you use?\n' + '\n'.join('  ' + str(n) + '  ' + agents.NAMES[key] for n, key in enumerate(keys, 1)))
+        choice = input('> ').strip()
+        if not choice.isdigit() or not 1 <= int(choice) <= len(keys):
+            raise Oops('Choose a number from 1 to ' + str(len(keys)) + '. Nothing was changed.')
+        name = keys[int(choice) - 1]
+    steps, after = agents.plan(name)
+    if steps:
+        print('To set up ' + agents.NAMES[name] + ':\n' + '\n'.join('  ' + str(n) + '. ' + step.text for n, step in enumerate(steps, 1)))
+        if not args.yes and not yes('\nDo this now?'):
+            print('\nNothing was changed. To do it: setup-agent --for ' + name + ' --yes')
+            return
+        for n, step in enumerate(steps, 1):
             try:
-                Path.home().joinpath('.hermes/plugins').mkdir(parents=True, exist_ok=True)
-                if link_target.exists():
-                    link_target.unlink()
-                link_target.symlink_to(gdpr_path)
-                print("  ✓ Plugin linked\n")
-            except OSError as e:
-                print(f"  ✗ Failed: {e}\n")
-        
-        print("Step 2: Enable in Hermes.")
-        print("  hermes plugins enable gdpr-chaser")
-        print("  hermes config set skills.config.gdpr_chaser.path \"" + str(gdpr_path) + "\"\n")
-        
-        print("Step 3: Restart Hermes.")
-        print("  hermes gateway restart\n")
-        print("Done! The GDPR Chaser page will appear in Hermes sidebar.\n")
-    
-    elif platform_choice == 'claude':
-        skill_target = Path.home() / '.claude' / 'skills' / 'gdpr-chaser'
-        skill_src = gdpr_path / 'skills' / 'gdpr-chaser'
-        
-        print(f"Step 1: Copy the skill to your Claude skills folder.")
-        print(f"  mkdir -p ~/.claude/skills")
-        print(f"  cp -R {skill_src} {skill_target}\n")
-        
-        if yes("Copy the skill now?"):
-            try:
-                Path.home().joinpath('.claude/skills').mkdir(parents=True, exist_ok=True)
-                import shutil as sh
-                if skill_target.exists():
-                    sh.rmtree(skill_target)
-                sh.copytree(skill_src, skill_target)
-                print("  ✓ Skill copied\n")
-            except OSError as e:
-                print(f"  ✗ Failed: {e}\n")
-        
-        print("Step 2: Start Claude in the gdpr-chaser folder.")
-        print(f"  cd {gdpr_path}")
-        print(f"  claude\n")
-        print("Step 3: Ask Claude: 'Check my email for data breaches' or 'Show my GDPR dashboard'\n")
-    
-    else:  # manual
-        print(f"Manual Setup Instructions\n")
-        print(f"Your agent can run gdpr-chaser via:")
-        print(f"  python3 {gdpr_path}/gdpr_chaser.py <command> <args>\n")
-        print(f"Available commands: setup, ask, list, chase, dashboard")
-        print(f"See AGENTS.md for detailed instructions for your platform.\n")
+                print('\n' + str(n) + '. ' + step.text, flush=True)
+                step.act()
+            except (Oops, OSError) as problem:
+                raise Oops('Step ' + str(n) + ' of ' + str(len(steps)) + ' failed: ' + str(problem) + '\nThe steps after it were not run. Setup is not finished.') from None
+        print('\nEvery step worked.')
+    elif name != 'other':
+        print('Already set up. Nothing was changed.')
+    print('\nNext:\n' + after)
 
 
 def do_setup(state: dict, args: Any) -> None:
@@ -512,8 +387,8 @@ def drop_letter(request: dict, args: Any) -> None:
 REF = ('ref', dict(help='the gdpr-... reference'))
 DATE = ('--date', dict(default='', metavar='YYYY-MM-DD', help='when it happened, if not today'))
 COMMANDS: list[tuple[str, str, Any, list[tuple[str, dict]]]] = [
-    ('status', 'health check: what is installed and ready', do_status, []),
-    ('setup-agent', 'wizard to set up gdpr-chaser for your AI agent', do_setup_agent, [('--for', dict(dest='for_platform', default='', help='openclaw|hermes|claude|manual'))]),
+    ('status', 'check that the tool is set up; changes nothing', None, []),
+    ('setup-agent', 'set this up for your AI agent; shows each step first', None, [('--for', dict(dest='agent', choices=list(agents.NAMES), default='', help='the agent you use')), ('--yes', dict(action='store_true', help='do the steps without asking'))]),
     ('setup', 'say who you are and where you live', do_setup, [('--name', {}), ('--email', {}), ('--country', {}), ('--other', dict(help='other emails, separated by commas')), ('--land', dict(help='Germany: your Land'))]),
     ('authority', 'the data protection authority where you live, or for a country ("all" lists them)', do_authority, [('country', dict(nargs='?', default='')), ('--land', dict(default=''))]),
     ('majors', 'the major companies on the list', do_majors, []),
@@ -575,6 +450,9 @@ def run(argv: Sequence[str]) -> int:
         return mcp_server.serve()
     if args.command == 'update-list':
         print(str(companies.update(clock.today().isoformat())) + ' companies. Your own entries stay as they are.')
+        return 0
+    if args.command in ('status', 'setup-agent'):  # these leave the records alone
+        do_status() if args.command == 'status' else do_setup_agent(args)
         return 0
     with storage.locked():
         state = storage.load()

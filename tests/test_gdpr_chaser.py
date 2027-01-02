@@ -13,7 +13,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'src'))
-from gdpr_chaser import authorities, cli, clock, companies, dashboard, mail, mcp_server, pages, replies, storage, templates, tracker  # noqa: E402
+from gdpr_chaser import agents, authorities, cli, clock, companies, dashboard, mail, mcp_server, pages, replies, storage, templates, tracker  # noqa: E402
 from gdpr_chaser.errors import Oops  # noqa: E402
 
 
@@ -545,6 +545,108 @@ class Dashboard(Base):
         answer = ask('tools/call', name='gdpr_dashboard')['result']
         self.assertEqual(answer['structuredContent']['counts']['total'], 1)
         self.assertIn('Human jobs', answer['content'][0]['text'])
+
+
+class Agents(Base):
+    """Every test uses an invented home folder and stand-in agent commands."""
+
+    def setUp(self):
+        super().setUp()
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.top = Path(folder.name).resolve()
+        for patch in [mock.patch.dict(os.environ, {'HERMES_HOME': str(self.top / 'hermes'), 'CLAUDE_CONFIG_DIR': str(self.top / 'claude')}),
+                      mock.patch.object(agents.shutil, 'which', lambda name: '/bin/' + name),
+                      mock.patch.object(agents.subprocess, 'run', side_effect=self.called)]:
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.calls, self.code = [], 0
+        self.plugin = self.top / 'hermes' / 'plugins' / 'gdpr-chaser'
+        self.skill = self.top / 'claude' / 'skills' / 'gdpr-chaser'
+
+    def called(self, words):
+        self.calls.append(words)
+        return mock.Mock(returncode=self.code)
+
+    def project(self, name):
+        root = self.top / name
+        shutil.copytree(agents.ROOT / 'skills', root / 'skills')
+        (root / 'gdpr_chaser.py').write_text('')
+        patch = mock.patch.object(agents, 'ROOT', root)
+        patch.start()
+        self.addCleanup(patch.stop)
+        return root
+
+    def test_without_a_yes_it_only_shows_the_steps(self):
+        for name in ('hermes', 'claude', 'openclaw'):
+            text = self.run_cli('setup-agent', '--for', name)
+            self.assertIn('Nothing was changed', text)
+            self.assertNotIn('Every step worked', text)
+        self.assertEqual((self.calls, list(self.top.iterdir())), ([], []))
+        self.run_cli('setup-agent', code=1)
+
+    def test_hermes_links_the_real_folder_from_anywhere(self):
+        before = os.getcwd()
+        self.addCleanup(os.chdir, before)
+        os.chdir(self.top)
+        self.plugin.parent.mkdir(parents=True)
+        self.plugin.symlink_to(self.top / 'gone')  # a broken link is repaired
+        self.assertIn('Every step worked', self.run_cli('setup-agent', '--for', 'hermes', '--yes'))
+        self.assertEqual(self.plugin.resolve(), agents.ROOT)
+        self.assertEqual([p.name for p in self.plugin.parent.iterdir()], ['gdpr-chaser'])
+        self.assertEqual(self.calls[-1][1:], ['config', 'set', 'skills.config.gdpr_chaser.path', str(agents.ROOT)])
+
+    def test_a_real_plugin_folder_is_never_replaced(self):
+        self.plugin.mkdir(parents=True)
+        (self.plugin / 'mine').write_text('x')
+        self.run_cli('setup-agent', '--for', 'hermes', '--yes', code=1)
+        self.assertEqual(((self.plugin / 'mine').read_text(), self.calls), ('x', []))
+
+    def test_a_failed_step_is_reported_and_stops_the_rest(self):
+        self.code = 3
+        text = self.run_cli('setup-agent', '--for', 'openclaw', '--yes', code=1)
+        self.assertIn('Setup is not finished', text)
+        self.assertNotIn('Every step worked', text)
+        self.assertEqual(len(self.calls), 1)
+
+    def test_a_missing_agent_changes_nothing(self):
+        with mock.patch.object(agents.shutil, 'which', lambda name: None):
+            self.assertIn('Nothing was changed', self.run_cli('setup-agent', '--for', 'hermes', '--yes', code=1))
+        self.assertFalse(self.plugin.is_symlink())
+
+    def test_openclaw_gets_a_path_with_a_space_in_one_piece(self):
+        root = self.project('my folder')
+        self.run_cli('setup-agent', '--for', 'openclaw', '--yes')
+        self.assertIn(str(root / 'gdpr_chaser.py'), self.calls[0])
+
+    def test_claude_skill_is_copied_and_the_old_one_kept(self):
+        self.run_cli('setup-agent', '--for', 'claude', '--yes')
+        self.assertTrue(agents.same(agents.ROOT / 'skills' / 'gdpr-chaser', self.skill))
+        self.assertIn('Already set up', self.run_cli('setup-agent', '--for', 'claude', '--yes'))
+        (self.skill / 'SKILL.md').write_text('my changes')
+        self.run_cli('setup-agent', '--for', 'claude', '--yes')
+        self.assertTrue(agents.same(agents.ROOT / 'skills' / 'gdpr-chaser', self.skill))
+        self.assertEqual([p.read_text() for p in (self.top / 'claude').glob('gdpr-chaser-skill-*/old/SKILL.md')], ['my changes'])
+
+    def test_a_failed_copy_leaves_the_old_skill(self):
+        self.skill.mkdir(parents=True)
+        (self.skill / 'SKILL.md').write_text('works')
+        with mock.patch.object(agents.shutil, 'copytree', side_effect=OSError('disk full')):
+            self.run_cli('setup-agent', '--for', 'claude', '--yes', code=1)
+        self.assertEqual((self.skill / 'SKILL.md').read_text(), 'works')
+
+    def test_status_only_looks(self):
+        home = self.top / 'records'
+        with mock.patch.dict(os.environ, {'GDPR_CHASER_HOME': str(home)}):
+            self.assertIn('TO DO', self.run_cli('status'))
+            self.assertFalse(home.exists())
+            self.start()
+            file = home / 'state.json'
+            os.utime(file, (1, 1))
+            text = self.run_cli('status')
+            self.assertNotIn('TO DO', text)
+            self.assertIn('1 not sent yet, 0 open', text)
+            self.assertEqual(file.stat().st_mtime, 1)  # a check is not a run of the agent
 
 
 if __name__ == '__main__':
